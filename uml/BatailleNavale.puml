@@ -4,7 +4,75 @@ hide enum methods
 left to right direction
 
 package model{
+    class Position {
+        + <<create>> Position()
+        + getShipPart()
+        + setShipPart( shipPart : boolean )
+    }
 
+    class Grid {
+        + <<create>> Grid()
+    }
+
+    package Ships {
+
+        abstract class Ship {
+            + <<create>> Ship()
+        }
+
+        class AircraftCarrier {
+            + <<create>> AircraftCarrier()
+        }
+
+        class Cruiser {
+            + <<create>> Cruiser()
+        }
+
+        class Destroyer {
+            + <<create>> Destroyer()
+        }
+
+        class Submarine {
+            + <<create>> Submarine()
+        }
+
+        class TorpedoBoat  {
+            + <<create>> TorpedoBoat()
+        }
+
+    }
+
+    package Objects {
+
+        abstract class Weapon {
+            + <<create>> Weapon()
+        }
+
+        class Bomb extends Weapon {
+            + <<create>> Bomb()
+        }
+
+        class Sonar extends Weapon {
+            + <<create>> Sonar()
+        }
+
+        abstract class Trap {
+            + <<create>> Trap()
+        }
+
+        class BlackHole extends Trap {
+            + <<create>> BlackHole()
+        }
+
+        class Tornado extends Trap {
+            + <<create>> Tornado()
+        }
+
+    }
+
+    class Island {
+        + <<create>> Island()
+    }
 }
 
 package view{
@@ -12,6 +80,25 @@ package view{
 }
 
 package controller{
+    class GridController {
+        - _sizeX : Integer
+        - _sizeY : Integer
+        + <<create>> GridController()
+        + setShip( ship : List<Ship> )
+        + shoot( position : Integer[][] )
+        + notifyShoot()
+        + endGame()
+    }
 
+    interface GridObserver {
+        + updateShoot()
+    }
 }
+
+' --- Agrégations ---
+Grid "1" *--> "*\n-_grid" Position : est de type
+GridController "1" *--> "*\n-_ships" Ship : contient
+GridController "1" *--> "1\n-_grid" Grid : contient
+GridController "1" *--> "1\n-_observer" GridObserver : contient
+
 @enduml
