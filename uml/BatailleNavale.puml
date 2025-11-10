@@ -1,0 +1,17 @@
+@startuml BatailleNavale
+skinparam classFontStyle Bold
+hide enum methods
+left to right direction
+
+package model{
+
+}
+
+package view{
+
+}
+
+package controller{
+
+}
+@enduml
