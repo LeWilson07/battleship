@@ -67,7 +67,9 @@ package model {
         ISLAND_SEARCHED_EMPTY
         ISLAND_SEARCHED_ITEM
     }
-    package Ships {
+
+    package ships {
+
         abstract class Ship {
             - size : int
             - hitCount : int
@@ -97,7 +99,8 @@ package model {
         }
     }
 
-    package Objects {
+    package objects {
+
         abstract class Weapon {
             - isUsed : boolean
             + <<create>> Weapon()
