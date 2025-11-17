@@ -4,9 +4,9 @@ hide enum methods
 left to right direction
 
 package model{
-    class Position {
-        + <<create>> Position()
-        + getShipPart()
+    class Case {
+        + <<create>> Case()
+        + getShipPart() : boolean
         + setShipPart( shipPart : boolean )
     }
 
@@ -15,7 +15,7 @@ package model{
         + setShip( ship : List<Ship>, position : Integer[][] )
     }
 
-    package Ships {
+    package ships {
 
         abstract class Ship {
             + <<create>> Ship()
@@ -43,7 +43,7 @@ package model{
 
     }
 
-    package Objects {
+    package objects {
 
         abstract class Weapon {
             + <<create>> Weapon()
@@ -104,7 +104,7 @@ package controller{
 }
 
 ' --- Agrégations ---
-Grid "1" *--> "*\n-_grid" Position : est de type
+Grid "1" *--> "*\n-_grid" Case : est de type
 GameManager "1" *--> "*\n-_ships" Ship : contient
 GameManager "1" *--> "1\n-_grid" Grid : contient
 GameManager "1" *--> "1\n-_observer" GridObserver : contient
