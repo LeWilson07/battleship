@@ -1,104 +1,163 @@
 @startuml BatailleNavale
-skinparam classFontStyle Bold
+skinparam linetype ortho
 hide enum methods
-left to right direction
 
-package model{
-    class Position {
-        + <<create>> Position()
-        + getShipPart()
-        + setShipPart( shipPart : boolean )
+package model {
+
+    class Game {
+        + <<create>> Game(settings: GameSettings)
+        + startGame()
+        + nextTurn()
+        + performAttack(attacker: Player, target: Player, coords: Coords, weapon: Weapon)
+        + checkEndGame() : boolean
+    }
+    enum GameState {
+        CONFIGURATION
+        PLACEMENT
+        PLAYING
+        GAME_OVER
+    }
+    class GameSettings {
+        + gridSize : int
+        + shipCounts : Map<ShipType, int>
+        + isIslandMode : boolean
+    }
+
+    ' chacun aura sa grille, + simple car simplement quand c le tour du joueur 1 on sait qu'on doit regarder la grille j2
+    abstract class Player {
+        + tornadoTurnsLeft : int
+        + <<create>> Player()
+        + placeShips()
+        + placeTraps()
+    }
+    class HumanPlayer extends Player {
+        + <<create>> HumanPlayer()
+    }
+    class ComputerPlayer extends Player {
+        + <<create>> ComputerPlayer()
+        + chooseNextMove(targetGrid: Grid) : Coords
     }
 
     class Grid {
-        + <<create>> Grid()
+        + <<create>> Grid(settings: GameSettings)
+        + getCase(coords: Coords) : Case
+        + placeShipPart(shipPart: ShipPart, coords: Coords)
+        + placeTrap(trap: Trap, coords: Coords)
     }
-
+    class Coords {
+        + x : int
+        + y : int
+        + <<create>> Coords(x: int, y: int)
+    }
+    class Case {
+        ' pas besoin de coordonnées car c la grille qui va gerer tout ça
+        + <<create>> Case()
+        + setState(state: CaseState)
+        + getShipPart() : ShipPart
+        + setShipPart(shipPart: ShipPart)
+        + getTrap() : Trap
+        + setTrap(trap: Trap)
+    }
+    enum CaseState {
+        WATER
+        HIT
+        MISS
+        SUNK
+        ISLAND
+        ISLAND_SEARCHED_EMPTY
+        ISLAND_SEARCHED_ITEM
+    }
     package Ships {
-
         abstract class Ship {
-            + <<create>> Ship()
+            - size : int
+            - hitCount : int
+            + <<create>> Ship(size: int)
+            + isSunk() : boolean
+            + registerHit()
         }
-
-        class AircraftCarrier {
-            + <<create>> AircraftCarrier()
+        ' on sait quel bateau c'est car il est lié avec parentship
+        class ShipPart {
+            + <<create>> ShipPart(parent: Ship)
+            + getParentShip() : Ship
         }
-
-        class Cruiser {
-            + <<create>> Cruiser()
+        class AircraftCarrier extends Ship {
+             + <<create>> AircraftCarrier()
         }
-
-        class Destroyer {
-            + <<create>> Destroyer()
+        class Cruiser extends Ship {
+             + <<create>> Cruiser()
         }
-
-        class Submarine {
-            + <<create>> Submarine()
+        class Destroyer extends Ship {
+             + <<create>> Destroyer()
         }
-
-        class TorpedoBoat  {
-            + <<create>> TorpedoBoat()
+        class Submarine extends Ship {
+             + <<create>> Submarine()
         }
-
+        class TorpedoBoat extends Ship {
+             + <<create>> TorpedoBoat()
+        }
     }
 
     package Objects {
-
         abstract class Weapon {
+            - isUsed : boolean
             + <<create>> Weapon()
+            + use(game: Game, attacker: Player, target: Player, coords: Coords)
         }
-
         class Bomb extends Weapon {
             + <<create>> Bomb()
         }
-
         class Sonar extends Weapon {
             + <<create>> Sonar()
         }
 
-        abstract class Trap {
+        abstract class Trap  {
             + <<create>> Trap()
+            + onHit(game: Game, attacker: Player, owner: Player, coords: Coords)
         }
-
         class BlackHole extends Trap {
             + <<create>> BlackHole()
         }
-
         class Tornado extends Trap {
             + <<create>> Tornado()
         }
-
-    }
-
-    class Island {
-        + <<create>> Island()
     }
 }
+
+package controller {
+    class GameController {
+        + <<create>> GameController()
+        + startNewGame(settings: GameSettings)
+        + onGridClick(coords: Coords)
+        + onWeaponSelect(weapon: Weapon)
+        + onPlacementConfirm()
+    }
+}
+
 
 package view{
 
 }
+' --- les relations ---
 
-package controller{
-    class GridController {
-        - _sizeX : Integer
-        - _sizeY : Integer
-        + <<create>> GridController()
-        + setShip( ship : List<Ship> )
-        + shoot( position : Integer[][] )
-        + notifyShoot()
-        + endGame()
-    }
+Game "1" *--> "1" HumanPlayer : "-_player1"
+Game "1" *--> "1" ComputerPlayer : "-_player2"
+Game "1" o--> "1" GameSettings : "-_settings"
+Game "1" o..> "1" Player : "-_currentPlayer"
 
-    interface GridObserver {
-        + updateShoot()
-    }
-}
 
-' --- Agrégations ---
-Grid "1" *--> "*\n-_grid" Position : est de type
-GridController "1" *--> "*\n-_ships" Ship : contient
-GridController "1" *--> "1\n-_grid" Grid : contient
-GridController "1" *--> "1\n-_observer" GridObserver : contient
+Player "1" *--> "1" Grid : "-_grid"
+Player "1" *--> "*" Ship : "-_ships"
+Player "1" *--> "*" Weapon : "-_weapons"
+Player "1" *--> "*" Trap : "-_traps"
+
+
+Grid "1" *--> "*" Case : "-_cases"
+
+Case "1" o--> "0..1" ShipPart : "-_shipPart"
+Case "1" o--> "0..1" Trap : "-_trap"
+
+ShipPart "1" o--> "1" Ship : "-_parentShip"
+
+GameController "1" o--> "1" Game : "-_game"
 
 @enduml
