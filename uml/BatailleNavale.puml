@@ -18,14 +18,14 @@ package model {
         GAME_OVER
     }
     class GameSettings {
-        + gridSize : int
-        + shipCounts : Map<ShipType, int>
-        + isIslandMode : boolean
+        - gridSize : int
+        - shipCounts : Map<ShipType, int>
+        - isIslandMode : boolean
     }
 
     ' chacun aura sa grille, + simple car simplement quand c le tour du joueur 1 on sait qu'on doit regarder la grille j2
     abstract class Player {
-        + tornadoTurnsLeft : int
+        - tornadoTurnsLeft : int
         + <<create>> Player()
         + placeShips()
         + placeTraps()
