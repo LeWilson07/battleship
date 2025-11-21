@@ -18,61 +18,66 @@ package model {
         GAME_OVER
     }
     class GameSettings {
-        + gridSize : int
-        + shipCounts : Map<ShipType, int>
-        + isIslandMode : boolean
+        - _gridSize : int
+        - _shipCounts : Map<ShipType, int>
+        - isIslandMode : boolean
     }
 
-    ' chacun aura sa grille, + simple car simplement quand c le tour du joueur 1 on sait qu'on doit regarder la grille j2
-    abstract class Player {
-        + tornadoTurnsLeft : int
-        + <<create>> Player()
-        + placeShips()
-        + placeTraps()
-    }
-    class HumanPlayer extends Player {
-        + <<create>> HumanPlayer()
-    }
-    class ComputerPlayer extends Player {
-        + <<create>> ComputerPlayer()
-        + chooseNextMove(targetGrid: Grid) : Coords
+    package players {
+        ' chacun aura sa grille, + simple car simplement quand c le tour du joueur 1 on sait qu'on doit regarder la grille j2
+        abstract class Player {
+            - _tornadoTurnsLeft : int
+            + <<create>> Player()
+            + placeShips()
+            + placeTraps()
+        }
+        class HumanPlayer extends Player {
+            + <<create>> HumanPlayer()
+        }
+        class ComputerPlayer extends Player {
+            + <<create>> ComputerPlayer()
+            + chooseNextMove(targetGrid: Grid) : Coords
+        }
     }
 
-    class Grid {
-        + <<create>> Grid(settings: GameSettings)
-        + getCase(coords: Coords) : Case
-        + placeShipPart(shipPart: ShipPart, coords: Coords)
-        + placeTrap(trap: Trap, coords: Coords)
-    }
-    class Coords {
-        + x : int
-        + y : int
-        + <<create>> Coords(x: int, y: int)
-    }
-    class Case {
-        ' pas besoin de coordonnées car c la grille qui va gerer tout ça
-        + <<create>> Case()
-        + setState(state: CaseState)
-        + getShipPart() : ShipPart
-        + setShipPart(shipPart: ShipPart)
-        + getTrap() : Trap
-        + setTrap(trap: Trap)
-    }
-    enum CaseState {
-        WATER
-        HIT
-        MISS
-        SUNK
-        ISLAND
-        ISLAND_SEARCHED_EMPTY
-        ISLAND_SEARCHED_ITEM
+    package tray {
+        class Grid {
+            + <<create>> Grid(settings: GameSettings)
+            + getCase(coords: Coords) : Case
+            + placeShipPart(shipPart: ShipPart, coords: Coords)
+            + placeTrap(trap: Trap, coords: Coords)
+        }
+        class Coords {
+            - _x : int
+            - _y : int
+            + <<create>> Coords(x: int, y: int)
+        }
+        class Case {
+            ' pas besoin de coordonnées car c la grille qui va gerer tout ça
+            + <<create>> Case()
+            + setState(state: CaseState)
+            + getState() : CaseState
+            + getShipPart() : ShipPart
+            + setShipPart(shipPart: ShipPart)
+            + getTrap() : Trap
+            + setTrap(trap: Trap)
+        }
+        enum CaseState {
+            WATER
+            HIT
+            MISS
+            SUNK
+            ISLAND
+            ISLAND_SEARCHED_EMPTY
+            ISLAND_SEARCHED_ITEM
+        }
     }
 
     package ships {
 
         abstract class Ship {
-            - size : int
-            - hitCount : int
+            - _size : int
+            - _hitCount : int
             + <<create>> Ship(size: int)
             + isSunk() : boolean
             + registerHit()
