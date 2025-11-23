@@ -1,5 +1,12 @@
 package navalBattle.model.ships;
 
 public abstract class Ship {
-    public Ship(){}
+    private int _size;
+    private int _hitCount;
+
+    public Ship(int size){}
+
+    public boolean isSunk() {}
+
+    public void registerHit() {}
 }

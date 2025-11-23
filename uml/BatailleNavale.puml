@@ -27,11 +27,12 @@ package model {
     }
 
     abstract class Player {
-        + tornadoTurnsLeft : int
+        - tornadoTurnsLeft : int
         + <<create>> Player()
         + placeShipsRandomly()
         + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation)
         + placeTraps()
+        +getTornadoTurnsLeft() : int
     }
     class HumanPlayer extends Player {}
     class ComputerPlayer extends Player {
@@ -46,9 +47,10 @@ package model {
     }
 
     class Coords {
-        + x : int
-        + y : int
+        - x : int
+        - y : int
         + <<create>> Coords(x: int, y: int)
+        +getCoords() : int[*]
     }
 
     class Tile {
@@ -94,11 +96,21 @@ package model {
             + <<create>> ShipPart(parent: Ship)
             + getParentShip() : Ship
         }
-        class AircraftCarrier extends Ship {}
-        class Cruiser extends Ship {}
-        class Destroyer extends Ship {}
-        class Submarine extends Ship {}
-        class TorpedoBoat extends Ship {}
+        class AircraftCarrier extends Ship {
+             + <<create>> AircraftCarrier()
+        }
+        class Cruiser extends Ship {
+             + <<create>> Cruiser()
+        }
+        class Destroyer extends Ship {
+             + <<create>> Destroyer()
+        }
+        class Submarine extends Ship {
+             + <<create>> Submarine()
+        }
+        class TorpedoBoat extends Ship {
+             + <<create>> TorpedoBoat()
+        }
     }
 
     package objects {
@@ -161,8 +173,8 @@ package controller {
     }
 }
 
-Game "1" *--> "1" HumanPlayer : "-_player1"
-Game "1" *--> "1" ComputerPlayer : "-_player2"
+Game "1" *--> "1" Player : "-_player1"
+Game "1" *--> "1" Player : "-_player2"
 Game "1" o--> "1" GameSettings : "-_settings"
 Game "1" o..> "1" Player : "-_currentPlayer"
 
