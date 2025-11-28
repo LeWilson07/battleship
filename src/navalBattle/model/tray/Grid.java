@@ -73,5 +73,6 @@ public class Grid {
 
     public int getSize() {
         return _size;
+
     }
 }
