@@ -34,7 +34,7 @@ package model {
             + placeShipsRandomly()
             + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation)
             + placeTraps()
-            +getTornadoTurnsLeft() : Integer
+            + getTornadoTurnsLeft() : Integer
         }
         class HumanPlayer extends Player {}
         class ComputerPlayer extends Player {
