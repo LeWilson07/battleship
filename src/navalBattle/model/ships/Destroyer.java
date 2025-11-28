@@ -1,5 +1,8 @@
 package navalBattle.model.ships;
+public class Destroyer extends Ship {
+    private static final int SIZE = 3;
 
-public class Destroyer extends Ship{
-    public Destroyer() {}
+    public Destroyer() {
+        super(SIZE);
+    }
 }
