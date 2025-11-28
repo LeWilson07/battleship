@@ -1,6 +1,6 @@
 package navalBattle.model.tray;
 
-public enum CaseState {
+public enum TileState {
     WATER,
     SHIPPART,
     HIT,

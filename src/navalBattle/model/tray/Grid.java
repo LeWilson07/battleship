@@ -2,17 +2,27 @@ package navalBattle.model.tray;
 
 import navalBattle.model.GameSettings;
 import navalBattle.model.objects.Trap;
+import navalBattle.model.ships.Orientation;
+import navalBattle.model.ships.Ship;
 import navalBattle.model.ships.ShipPart;
 
 public class Grid {
     private Tile[][] _cases;
+    private final int _size;
 
     public Grid(GameSettings settings) {
+        this._size = settings.getGridSize();
+        this._cases = new Tile[_size][_size];
         for (int i=0; i<settings.getGridSize(); i++) {
             for (int j=0; j<settings.getGridSize(); j++) {
                 _cases[i][j] = new Tile();
             }
         }
+    }
+
+    public boolean isValidCoords(Coords coords) {
+        return coords.getX() >= 0 && coords.getX() < _size &&
+                coords.getY() >= 0 && coords.getY() < _size;
     }
 
     public Tile getCase(Coords coords) {
@@ -22,21 +32,46 @@ public class Grid {
 
     public boolean placeShipPart(ShipPart shipPart, Coords coords) {
         int[] coord = coords.getCoords();
-        if (_cases[coord[0]][coord[1]].getState() == CaseState.WATER) {
+        if (_cases[coord[0]][coord[1]].getState() == TileState.WATER) {
             _cases[coord[0]][coord[1]].setShipPart(shipPart);
-            _cases[coord[0]][coord[1]].setState(CaseState.SHIPPART);
+            _cases[coord[0]][coord[1]].setState(TileState.SHIPPART);
+            return true;
+        }
+        return false;
+    }
+    public boolean canPlaceShip(Ship ship, Coords start, Orientation orientation) {
+        int shipSize = ship.getSize();
+
+        for (int i = 0; i < shipSize; i++) {
+            int x = start.getX() + (orientation == Orientation.HORIZONTAL ? i : 0);
+            int y = start.getY() + (orientation == Orientation.VERTICAL ? i : 0);
+            Coords currentCoords = new Coords(x, y);
+
+            if (!isValidCoords(currentCoords)) {
+                return false;
+            }
+
+            if (getCase(currentCoords).getShipPart() != null) {
+                return false;
+            }
+
+            if (getCase(currentCoords).getState() == TileState.ISLAND) {
+                return false;
+            }
+        }
+        return true;
+    }
+    public boolean placeTrap(Trap trap, Coords coords) {
+        int[] coord = coords.getCoords();
+        if (_cases[coord[0]][coord[1]].getState() == TileState.WATER) {
+            _cases[coord[0]][coord[1]].setTrap(trap);
+            _cases[coord[0]][coord[1]].setState(TileState.TRAP);
             return true;
         }
         return false;
     }
 
-    public boolean placeTrap(Trap trap, Coords coords) {
-        int[] coord = coords.getCoords();
-        if (_cases[coord[0]][coord[1]].getState() == CaseState.WATER) {
-            _cases[coord[0]][coord[1]].setTrap(trap);
-            _cases[coord[0]][coord[1]].setState(CaseState.TRAP);
-            return true;
-        }
-        return false;
+    public int getSize() {
+        return _size;
     }
 }
