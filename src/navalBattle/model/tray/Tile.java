@@ -1,7 +1,10 @@
 package navalBattle.model.tray;
 
-public class Case {
-    public Case() {}
+import navalBattle.model.objects.Trap;
+import navalBattle.model.ships.ShipPart;
+
+public class Tile {
+    public Tile() {}
 
     public void setState(CaseState state) {}
 

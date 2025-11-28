@@ -22,17 +22,17 @@ package model {
     }
 
     class GameSettings {
-        + gridSize : int
+        + gridSize : Integer
         + isIslandMode : boolean
     }
 
     abstract class Player {
-        - tornadoTurnsLeft : int
+        - tornadoTurnsLeft : Integer
         + <<create>> Player()
         + placeShipsRandomly()
         + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation)
         + placeTraps()
-        +getTornadoTurnsLeft() : int
+        +getTornadoTurnsLeft() : Integer
     }
     class HumanPlayer extends Player {}
     class ComputerPlayer extends Player {
@@ -47,10 +47,10 @@ package model {
     }
 
     class Coords {
-        - x : int
-        - y : int
-        + <<create>> Coords(x: int, y: int)
-        +getCoords() : int[*]
+        - x : Integer
+        - y : Integer
+        + <<create>> Coords(x: Integer, y: Integer)
+        +getCoords() : Integer[*]
     }
 
     class Tile {
@@ -87,7 +87,7 @@ package model {
             + {static} createShip(type: ShipType) : Ship
         }
         abstract class Ship {
-            - size : int
+            - size : Integer
             + <<create>> Ship(size: int)
             + isSunk() : boolean
             + registerHit()
@@ -118,6 +118,12 @@ package model {
             + <<create>> Weapon()
             + use(game: Game, attacker: Player, target: Player, coords: Coords)
         }
+        class BasicMissile extends Weapon{
+        +<<create>>Bomb()
+            + use(game: Game, attacker: Player, target: Player, coords: Coords)
+
+        }
+
         class Bomb extends Weapon {
             + <<create>> Bomb()
             + use(game: Game, attacker: Player, target: Player, coords: Coords)
@@ -173,23 +179,23 @@ package controller {
     }
 }
 
-Game "1" *--> "1" Player : "-_player1"
-Game "1" *--> "1" Player : "-_player2"
-Game "1" o--> "1" GameSettings : "-_settings"
-Game "1" o..> "1" Player : "-_currentPlayer"
+Game "1" *--> "1\n-_player1" Player : contient\t >
+Game "1" *--> "1_\n-_player2" Player : contient\t >
+Game "1" o--> "1\n-_settings" GameSettings : est configuré\t >
+Game "1" o--> "1\n-_currentPlayer" Player : joué par\t >
 
-Player "1" *--> "1" Grid : "-_grid"
-Player "1" *--> "*" Ship : "-_ships"
-Player "1" *--> "*" Weapon : "-_weapons"
-Player "1" *--> "*" Trap : "-_traps"
+Player "1" *--> "1\n-_grid" Grid : joue sur\t >
+Player "1" *--> "*\n-_ships" Ship : possède dans sa flotte\t >
+Player "1" *--> "*\n-_weapons" Weapon : est armé\t >
+Player "1" *--> "*\n-_traps" Trap : possède\t >
 
-Grid "1" *--> "*" Tile : "-_cases"
-Tile "1" o--> "0..1" ShipPart : "-_shipPart"
-Tile "1" o--> "0..1" Trap : "-_trap"
-ShipPart "1" o--> "1" Ship : "-_parentShip"
+Grid "1" *--> "*\n-_cases" Tile : contient\t >
+Tile "1" o--> "0..1\n-_shipPart" ShipPart : contient\t >
+Tile "1" o--> "0..1\n-_trap" Trap : contient\t >
+ShipPart "1" o--> "1\n-_parentShip" Ship : se décompose\t >
 
-GameSettings *..> "*" ShipType : "-_shipCounts"
-GameController "1" o--> "1" Game : "-_game"
+GameSettings *--> "*\n-_shipCounts" ShipType : sauvegarde\t >
+GameController "1" o--> "1\n-_game" Game : interagit\t >
 GameController "1" --o "1" MainFrame : "référence"
 MainFrame *--> "1" ConfigPanel
 MainFrame *--> "1" PositioningPanel
