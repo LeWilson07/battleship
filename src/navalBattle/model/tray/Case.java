@@ -1,5 +1,8 @@
 package navalBattle.model.tray;
 
+import navalBattle.model.objects.Trap;
+import navalBattle.model.ships.ShipPart;
+
 public class Case {
     public Case() {}
 
@@ -11,7 +14,7 @@ public class Case {
 
     public void setShipPart(ShipPart shipPart) {}
 
-    public Trap getTrap() {}
+    public Trap getTrap(){}
 
-    public void setTrap(Trap trap)
+    public void setTrap(Trap trap){}
 }
