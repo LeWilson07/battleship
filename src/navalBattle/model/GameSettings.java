@@ -6,4 +6,6 @@ public class GameSettings {
     private boolean _isIslandMode;
 
     public GameSettings() {}
+
+    public int getGridSize() {}
 }

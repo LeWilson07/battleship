@@ -22,8 +22,9 @@ package model {
     }
 
     class GameSettings {
-        + gridSize : Integer
-        + isIslandMode : Boolean
+        - gridSize : Integer
+        - isIslandMode : Boolean
+        + getGridSize(): Integer
     }
 
     abstract class Player {
@@ -50,7 +51,8 @@ package model {
         - x : Integer
         - y : Integer
         + <<create>> Coords(x: Integer, y: Integer)
-        +getCoords() : Integer[*]
+        + getCoords() : Integer[*]
+        + setCoords( coords: Integer[*] )
     }
 
     class Tile {
@@ -63,10 +65,13 @@ package model {
     }
     enum TileState {
         WATER
+        SHIPPART
         HIT
         MISS
         SUNK
+        TRAP
         ISLAND
+        ISLAND_ITEM
         ISLAND_SEARCHED_EMPTY
         ISLAND_SEARCHED_ITEM
     }
