@@ -27,53 +27,57 @@ package model {
         + getGridSize(): Integer
     }
 
-    abstract class Player {
-        - tornadoTurnsLeft : Integer
-        + <<create>> Player()
-        + placeShipsRandomly()
-        + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation)
-        + placeTraps()
-        +getTornadoTurnsLeft() : Integer
-    }
-    class HumanPlayer extends Player {}
-    class ComputerPlayer extends Player {
-        + chooseNextMove(targetGrid: Grid) : Coords
-    }
-
-    class Grid {
-        + <<create>> Grid(settings: GameSettings)
-        + getTile(coords: Coords) : Tile
-        + placeShipPart(shipPart: ShipPart, coords: Coords)
-        + placeTrap(trap: Trap, coords: Coords)
+    package players {
+        abstract class Player {
+            - tornadoTurnsLeft : Integer
+            + <<create>> Player()
+            + placeShipsRandomly()
+            + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation)
+            + placeTraps()
+            +getTornadoTurnsLeft() : Integer
+        }
+        class HumanPlayer extends Player {}
+        class ComputerPlayer extends Player {
+            + chooseNextMove(targetGrid: Grid) : Coords
+        }
     }
 
-    class Coords {
-        - x : Integer
-        - y : Integer
-        + <<create>> Coords(x: Integer, y: Integer)
-        + getCoords() : Integer[*]
-        + setCoords( coords: Integer[*] )
-    }
+    package tray {
+        class Grid {
+            + <<create>> Grid(settings: GameSettings)
+            + getTile(coords: Coords) : Tile
+            + placeShipPart(shipPart: ShipPart, coords: Coords)
+            + placeTrap(trap: Trap, coords: Coords)
+        }
 
-    class Tile {
-        + <<create>> Tile()
-        + setState(state: TileState)
-        + getShipPart() : ShipPart
-        + setShipPart(shipPart: ShipPart)
-        + getTrap() : Trap
-        + setTrap(trap: Trap)
-    }
-    enum TileState {
-        WATER
-        SHIPPART
-        HIT
-        MISS
-        SUNK
-        TRAP
-        ISLAND
-        ISLAND_ITEM
-        ISLAND_SEARCHED_EMPTY
-        ISLAND_SEARCHED_ITEM
+        class Coords {
+            - x : Integer
+            - y : Integer
+            + <<create>> Coords(x: Integer, y: Integer)
+            + getCoords() : Integer[*]
+            + setCoords( coords: Integer[*] )
+        }
+
+        class Tile {
+            + <<create>> Tile()
+            + setState(state: TileState)
+            + getShipPart() : ShipPart
+            + setShipPart(shipPart: ShipPart)
+            + getTrap() : Trap
+            + setTrap(trap: Trap)
+        }
+        enum TileState {
+            WATER
+            SHIPPART
+            HIT
+            MISS
+            SUNK
+            TRAP
+            ISLAND
+            ISLAND_ITEM
+            ISLAND_SEARCHED_EMPTY
+            ISLAND_SEARCHED_ITEM
+        }
     }
 
     package ships {

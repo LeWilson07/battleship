@@ -4,21 +4,21 @@ import navalBattle.model.objects.Trap;
 import navalBattle.model.ships.ShipPart;
 
 public class Tile {
-    private CaseState _caseState;
+    private TileState _caseState;
     private ShipPart _shipPart;
     private Trap _trap;
 
     public Tile() {
-        _caseState = CaseState.WATER;
+        _caseState = TileState.WATER;
         _shipPart = null;
         _trap = null;
     }
 
-    public void setState(CaseState state) {
+    public void setState(TileState state) {
         _caseState = state;
     }
 
-    public CaseState getState() {
+    public TileState getState() {
         return _caseState;
     }
 
