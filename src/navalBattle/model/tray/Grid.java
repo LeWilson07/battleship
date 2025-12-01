@@ -3,6 +3,7 @@ package navalBattle.model.tray;
 import navalBattle.model.GameSettings;
 import navalBattle.model.objects.Trap;
 import navalBattle.model.ships.Orientation;
+
 import navalBattle.model.ships.Ship;
 import navalBattle.model.ships.ShipPart;
 
@@ -18,16 +19,19 @@ public class Grid {
                 _cases[i][j] = new Tile();
             }
         }
+        _size = settings.getGridSize();
+    }
+
+    public int getSize() { return _size; }
+
+    public Tile getTile(Coords coords) {
+        int[] coord = coords.getCoords();
+        return _cases[coord[0]][coord[1]];
     }
 
     public boolean isValidCoords(Coords coords) {
         return coords.getX() >= 0 && coords.getX() < _size &&
                 coords.getY() >= 0 && coords.getY() < _size;
-    }
-
-    public Tile getCase(Coords coords) {
-        int[] coord = coords.getCoords();
-        return _cases[coord[0]][coord[1]];
     }
 
     public boolean placeShipPart(ShipPart shipPart, Coords coords) {
@@ -71,8 +75,31 @@ public class Grid {
         return false;
     }
 
-    public int getSize() {
-        return _size;
+    public boolean deployableBoat(Coords coords, Orientation orientation, int shipSize) {
+        int[] coordsTile = coords.getCoords();
 
+        if (orientation == Orientation.HORIZONTAL) {
+            int horizontalPlacement = coordsTile[0] + shipSize;
+            int verticalPlacement = coordsTile[1];
+            // on vérifie si on ne dépasse pas de la grille
+            if ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) ) {
+                // on vérifie si y'a que de l'eau
+                for (int i=coordsTile[0]; i<horizontalPlacement; i++) {
+                    if (_cases[i][verticalPlacement].getState() != TileState.WATER) { return false; }
+                }
+            }
+        }
+        else {
+            int horizontalPlacement = coordsTile[0];
+            int verticalPlacement = coordsTile[1] + shipSize;
+            // on vérifie si on ne dépasse pas de la grille
+            if ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) ) {
+                // on vérifie si y'a que de l'eau
+                for (int j=coordsTile[1]; j<verticalPlacement; j++) {
+                    if (_cases[horizontalPlacement][j].getState() != TileState.WATER) { return false; }
+                }
+            }
+        }
+        return true;
     }
 }
