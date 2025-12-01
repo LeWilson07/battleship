@@ -47,15 +47,29 @@ public class Grid {
 
     public boolean deployableBoat(Coords coords, Orientation orientation, int shipSize) {
         int[] coordsTile = coords.getCoords();
+
         if (orientation == Orientation.HORIZONTAL) {
             int horizontalPlacement = coordsTile[0] + shipSize;
             int verticalPlacement = coordsTile[1];
-            return ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) );
+            // on vérifie si on ne dépasse pas de la grille
+            if ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) ) {
+                // on vérifie si y'a que de l'eau
+                for (int i=coordsTile[0]; i<horizontalPlacement; i++) {
+                    if (_cases[i][verticalPlacement].getState() != TileState.WATER) { return false; }
+                }
+            }
         }
         else {
             int horizontalPlacement = coordsTile[0];
             int verticalPlacement = coordsTile[1] + shipSize;
-            return ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) );
+            // on vérifie si on ne dépasse pas de la grille
+            if ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) ) {
+                // on vérifie si y'a que de l'eau
+                for (int j=coordsTile[1]; j<verticalPlacement; j++) {
+                    if (_cases[horizontalPlacement][j].getState() != TileState.WATER) { return false; }
+                }
+            }
         }
+        return true;
     }
 }

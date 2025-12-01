@@ -26,7 +26,7 @@ public abstract class Player {
         _ships = ships;
     }
 
-    public void placeShipsRandomly() {
+    public void placeShipsRandomly() {  // y'a pas de vérification pour savoir si on est sur de l'eau donc on suppose qu'on créer les bateaux en premiers
         Random rand = new Random();
         Coords coords;
         for (Ship ship : _ships) {
@@ -73,9 +73,9 @@ public abstract class Player {
         return true;
     }
 
-    public void placeTraps() {
-        
+    public boolean placeTraps(Trap trap, Coords coords) {
+        return _grid.placeTrap(trap, coords);
     }
 
-    public int getTornadoTurnsLeft() {}
+    public int getTornadoTurnsLeft() { return -1; // à modifier}
 }
