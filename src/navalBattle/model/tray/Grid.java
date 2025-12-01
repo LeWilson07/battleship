@@ -3,13 +3,17 @@ package navalBattle.model.tray;
 import navalBattle.model.GameSettings;
 import navalBattle.model.objects.Trap;
 import navalBattle.model.ships.Orientation;
+
+import navalBattle.model.ships.Ship;
 import navalBattle.model.ships.ShipPart;
 
 public class Grid {
     private Tile[][] _cases;
-    private int _size;
+    private final int _size;
 
     public Grid(GameSettings settings) {
+        this._size = settings.getGridSize();
+        this._cases = new Tile[_size][_size];
         for (int i=0; i<settings.getGridSize(); i++) {
             for (int j=0; j<settings.getGridSize(); j++) {
                 _cases[i][j] = new Tile();
@@ -25,6 +29,11 @@ public class Grid {
         return _cases[coord[0]][coord[1]];
     }
 
+    public boolean isValidCoords(Coords coords) {
+        return coords.getX() >= 0 && coords.getX() < _size &&
+                coords.getY() >= 0 && coords.getY() < _size;
+    }
+
     public boolean placeShipPart(ShipPart shipPart, Coords coords) {
         int[] coord = coords.getCoords();
         if (_cases[coord[0]][coord[1]].getState() == TileState.WATER) {
@@ -34,7 +43,28 @@ public class Grid {
         }
         return false;
     }
+    public boolean canPlaceShip(Ship ship, Coords start, Orientation orientation) {
+        int shipSize = ship.getSize();
 
+        for (int i = 0; i < shipSize; i++) {
+            int x = start.getX() + (orientation == Orientation.HORIZONTAL ? i : 0);
+            int y = start.getY() + (orientation == Orientation.VERTICAL ? i : 0);
+            Coords currentCoords = new Coords(x, y);
+
+            if (!isValidCoords(currentCoords)) {
+                return false;
+            }
+
+            if (getCase(currentCoords).getShipPart() != null) {
+                return false;
+            }
+
+            if (getCase(currentCoords).getState() == TileState.ISLAND) {
+                return false;
+            }
+        }
+        return true;
+    }
     public boolean placeTrap(Trap trap, Coords coords) {
         int[] coord = coords.getCoords();
         if (_cases[coord[0]][coord[1]].getState() == TileState.WATER) {

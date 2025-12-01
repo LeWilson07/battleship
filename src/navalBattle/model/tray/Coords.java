@@ -15,4 +15,13 @@ public class Coords {
         int[] coords = {_x,_y};
         return coords;
     }
+
+    public int getX() {
+        return _x;
+    }
+
+    public int getY(){
+        return _y;
+    }
+
 }

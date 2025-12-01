@@ -43,14 +43,18 @@ package model {
     }
 
     package tray {
-        class Grid {
+         class Grid {
+            - size : integer
             + <<create>> Grid(settings: GameSettings)
             + getSize(): Integer
             + getTile(coords: Coords) : Tile
             + placeShipPart(shipPart: ShipPart, coords: Coords)
             + placeTrap(trap: Trap, coords: Coords)
             + deployableBoat(coords: Coords, orientation: Orientation, shipSize: Integer): Boolean
+            + isValidCoords(coords : Coords) : Boolean
+            + canPlaceShip(ship : Ship,coords : Coords,orientation : Orientation)
         }
+     }
 
         class Coords {
             - x : Integer
