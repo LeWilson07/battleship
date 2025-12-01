@@ -31,7 +31,7 @@ package model {
         abstract class Player {
             - tornadoTurnsLeft : Integer
             + <<create>> Player()
-            + placeShipsRandomly()
+            + placeShipsRandomly(ships: List<Ship>)
             + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation)
             + placeTraps()
             + getTornadoTurnsLeft() : Integer
@@ -45,9 +45,11 @@ package model {
     package tray {
         class Grid {
             + <<create>> Grid(settings: GameSettings)
+            + getSize(): Integer
             + getTile(coords: Coords) : Tile
             + placeShipPart(shipPart: ShipPart, coords: Coords)
             + placeTrap(trap: Trap, coords: Coords)
+            + deployableBoat(coords: Coords, orientation: Orientation, shipSize: Integer): Boolean
         }
 
         class Coords {

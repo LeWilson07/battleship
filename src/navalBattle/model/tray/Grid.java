@@ -2,10 +2,12 @@ package navalBattle.model.tray;
 
 import navalBattle.model.GameSettings;
 import navalBattle.model.objects.Trap;
+import navalBattle.model.ships.Orientation;
 import navalBattle.model.ships.ShipPart;
 
 public class Grid {
     private Tile[][] _cases;
+    private int _size;
 
     public Grid(GameSettings settings) {
         for (int i=0; i<settings.getGridSize(); i++) {
@@ -13,9 +15,12 @@ public class Grid {
                 _cases[i][j] = new Tile();
             }
         }
+        _size = settings.getGridSize();
     }
 
-    public Tile getCase(Coords coords) {
+    public int getSize() { return _size; }
+
+    public Tile getTile(Coords coords) {
         int[] coord = coords.getCoords();
         return _cases[coord[0]][coord[1]];
     }
@@ -38,5 +43,19 @@ public class Grid {
             return true;
         }
         return false;
+    }
+
+    public boolean deployableBoat(Coords coords, Orientation orientation, int shipSize) {
+        int[] coordsTile = coords.getCoords();
+        if (orientation == Orientation.HORIZONTAL) {
+            int horizontalPlacement = coordsTile[0] + shipSize;
+            int verticalPlacement = coordsTile[1];
+            return ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) );
+        }
+        else {
+            int horizontalPlacement = coordsTile[0];
+            int verticalPlacement = coordsTile[1] + shipSize;
+            return ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) );
+        }
     }
 }
