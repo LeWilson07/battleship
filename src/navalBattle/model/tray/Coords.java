@@ -23,5 +23,7 @@ public class Coords {
     public int getY(){
         return _y;
     }
+    @Override
+    public String toString() { return "[" + (char)('A' + _y) + (_x + 1) + "]"; }
 
 }

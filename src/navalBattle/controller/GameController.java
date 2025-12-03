@@ -1,13 +1,27 @@
 package navalBattle.controller;
 
+import navalBattle.model.Game;
+import navalBattle.model.GameSettings;
+import navalBattle.model.tray.Coords;
+
 public class GameController {
-    public GameController() {}
+    private final Game game;
+    public GameController(Game game) {
+        this.game = game;
+    }
 
-    public void startNewGame(GameSettings settings) {}
+    public void validateSettings(GameSettings settings) {
+        System.out.println("Configuration validée : Grid " + settings.getGridSize() + "x" + settings.getGridSize());
 
-    public void onGridClick(Coords coords) {}
+        // jcrois le nom il parle de lui même
+        game.initializeGame(settings);
+    }
 
-    public void onWeaponSelect(Weapon weapon) {}
+    public void gridClicked(int x, int y) {
+        // sah c'est juste du debug en détente
+        System.out.println("CLIC REÇU en : " + x + ", " + y);
 
-    public void onPlacementConfirm() {}
+        // baaaam on joue
+        game.processHumanAttack(new Coords(x, y));
+    }
 }

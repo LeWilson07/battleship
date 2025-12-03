@@ -2,31 +2,40 @@ package navalBattle.model.tray;
 
 import navalBattle.model.GameSettings;
 import navalBattle.model.objects.Trap;
+import navalBattle.model.objects.Weapon;
 import navalBattle.model.ships.Orientation;
-
 import navalBattle.model.ships.Ship;
 import navalBattle.model.ships.ShipPart;
 
 public class Grid {
-    private Tile[][] _cases;
     private final int _size;
+    private final Tile[][] _tiles;
 
     public Grid(GameSettings settings) {
         this._size = settings.getGridSize();
-        this._cases = new Tile[_size][_size];
-        for (int i=0; i<settings.getGridSize(); i++) {
-            for (int j=0; j<settings.getGridSize(); j++) {
-                _cases[i][j] = new Tile();
+        this._tiles = new Tile[_size][_size];
+        for (int i = 0; i < settings.getGridSize(); i++) {
+            for (int j = 0; j < settings.getGridSize(); j++) {
+                _tiles[i][j] = new Tile();
             }
         }
-        _size = settings.getGridSize();
+    }
+
+    public Grid(int size) {
+        this._size = size;
+        this._tiles = new Tile[_size][_size];
+        for (int i = 0; i < size; i++) {
+            for (int j = 0; j < size; j++) {
+                _tiles[i][j] = new Tile();
+            }
+        }
     }
 
     public int getSize() { return _size; }
 
     public Tile getTile(Coords coords) {
-        int[] coord = coords.getCoords();
-        return _cases[coord[0]][coord[1]];
+        if (!isValidCoords(coords)) return null; // Sécurité ajoutée
+        return _tiles[coords.getX()][coords.getY()];
     }
 
     public boolean isValidCoords(Coords coords) {
@@ -34,15 +43,41 @@ public class Grid {
                 coords.getY() >= 0 && coords.getY() < _size;
     }
 
+
+    public boolean receiveShot(Coords coords, Weapon weapon) {
+        if (!isValidCoords(coords)) return false;
+
+        weapon.use(this, coords);
+        return true;
+    }
+
     public boolean placeShipPart(ShipPart shipPart, Coords coords) {
-        int[] coord = coords.getCoords();
-        if (_cases[coord[0]][coord[1]].getState() == TileState.WATER) {
-            _cases[coord[0]][coord[1]].setShipPart(shipPart);
-            _cases[coord[0]][coord[1]].setState(TileState.SHIPPART);
+        if (!isValidCoords(coords)) return false;
+
+        Tile tile = getTile(coords);
+        // On ne peut placer que sur de l'eau
+        if (tile.getState() == TileState.WATER) {
+            tile.setShipPart(shipPart);
+            tile.setState(TileState.SHIPPART); // Utilisation de TON enum
             return true;
         }
         return false;
     }
+
+    public void placeShip(Ship ship, Coords start, Orientation orientation) {
+        int x = start.getX();
+        int y = start.getY();
+
+        for (ShipPart part : ship.getParts()) {
+            Coords current = new Coords(x, y);
+            placeShipPart(part, current);
+
+            if (orientation == Orientation.HORIZONTAL) x++;
+            else y++;
+        }
+    }
+
+
     public boolean canPlaceShip(Ship ship, Coords start, Orientation orientation) {
         int shipSize = ship.getSize();
 
@@ -55,25 +90,30 @@ public class Grid {
                 return false;
             }
 
-            if (getCase(currentCoords).getShipPart() != null) {
+            Tile tile = getTile(currentCoords);
+            if (tile == null || tile.getShipPart() != null) {
                 return false;
             }
 
-            if (getCase(currentCoords).getState() == TileState.ISLAND) {
+            if (tile.getState() == TileState.ISLAND) {
                 return false;
             }
         }
         return true;
     }
+
     public boolean placeTrap(Trap trap, Coords coords) {
-        int[] coord = coords.getCoords();
-        if (_cases[coord[0]][coord[1]].getState() == TileState.WATER) {
-            _cases[coord[0]][coord[1]].setTrap(trap);
-            _cases[coord[0]][coord[1]].setState(TileState.TRAP);
+        int x = coords.getX();
+        int y = coords.getY();
+
+        if (_tiles[x][y].getState() == TileState.WATER) {
+            _tiles[x][y].setTrap(trap);
+            _tiles[x][y].setState(TileState.TRAP);
             return true;
         }
         return false;
     }
+
 
     public boolean deployableBoat(Coords coords, Orientation orientation, int shipSize) {
         int[] coordsTile = coords.getCoords();
@@ -82,23 +122,26 @@ public class Grid {
             int horizontalPlacement = coordsTile[0] + shipSize;
             int verticalPlacement = coordsTile[1];
             // on vérifie si on ne dépasse pas de la grille
-            if ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) ) {
+            if ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement < _size) ) { // Correction <= _size index out of bounds potentiel
                 // on vérifie si y'a que de l'eau
                 for (int i=coordsTile[0]; i<horizontalPlacement; i++) {
-                    if (_cases[i][verticalPlacement].getState() != TileState.WATER) { return false; }
+                    // Utilise isValidCoords pour être sûr
+                    if (i >= _size) return false;
+                    if (_tiles[i][verticalPlacement].getState() != TileState.WATER) { return false; }
                 }
-            }
+            } else { return false; }
         }
         else {
             int horizontalPlacement = coordsTile[0];
             int verticalPlacement = coordsTile[1] + shipSize;
             // on vérifie si on ne dépasse pas de la grille
-            if ( (0 <= horizontalPlacement) && (horizontalPlacement <= _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) ) {
+            if ( (0 <= horizontalPlacement) && (horizontalPlacement < _size) && (0 <= verticalPlacement) && (verticalPlacement <= _size) ) {
                 // on vérifie si y'a que de l'eau
                 for (int j=coordsTile[1]; j<verticalPlacement; j++) {
-                    if (_cases[horizontalPlacement][j].getState() != TileState.WATER) { return false; }
+                    if (j >= _size) return false;
+                    if (_tiles[horizontalPlacement][j].getState() != TileState.WATER) { return false; }
                 }
-            }
+            } else { return false; }
         }
         return true;
     }
