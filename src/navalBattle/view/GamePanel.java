@@ -12,75 +12,75 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 public class GamePanel extends JPanel {
-    private final GameController controller;
-    private JPanel humanGridPanel;
-    private JPanel computerGridPanel;
-    private JLabel statusLabel;
-    private int currentGridSize = -1;
+    private final GameController _controller;
+    private JPanel _humanGridPanel;
+    private JPanel _computerGridPanel;
+    private JLabel _statusLabel;
+    private int _currentGridSize = -1;
 
     public GamePanel(GameController controller) {
-        this.controller = controller;
+        this._controller = controller;
         setLayout(new BorderLayout());
 
         // texte de statut (le truc tout en haut de l'écran la tu connais)
-        statusLabel = new JLabel("Initialisation...");
-        statusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
-        statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        statusLabel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        add(statusLabel, BorderLayout.NORTH);
+        _statusLabel = new JLabel("Initialisation...");
+        _statusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        _statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        _statusLabel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        add(_statusLabel, BorderLayout.NORTH);
 
         // zone centrale aka les deux grilles
         JPanel center = new JPanel(new GridLayout(1, 2, 20, 0));
         center.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
         // initialisation des panels en vif
-        humanGridPanel = new JPanel();
-        computerGridPanel = new JPanel();
+        _humanGridPanel = new JPanel();
+        _computerGridPanel = new JPanel();
 
-        center.add(wrap(humanGridPanel, "Votre Flotte"));
-        center.add(wrap(computerGridPanel, "Chez le méchant"));
+        center.add(wrap(_humanGridPanel, "Votre Flotte"));
+        center.add(wrap(_computerGridPanel, "Chez le méchant"));
         add(center, BorderLayout.CENTER);
     }
 
     public void updatePanel(Game game) {
         // maj du message
-        statusLabel.setText(game.getStatusMessage());
+        _statusLabel.setText(game.getStatusMessage());
 
         // truc de designer la : on va juste adapter la couleur du texte de défaite ou victoire mdrr
         if (game.getState() == navalBattle.model.GameState.GAME_OVER) {
-            statusLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
+            _statusLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
 
             if (game.getStatusMessage().contains("VICTOIRE") || game.getStatusMessage().contains("GAGNÉ")) {
-                statusLabel.setForeground(new Color(0, 150, 0)); // Vert foncé
+                _statusLabel.setForeground(new Color(0, 150, 0)); // Vert foncé
             } else {
-                statusLabel.setForeground(Color.RED);
+                _statusLabel.setForeground(Color.RED);
             }
         } else {
             // dans le cas ou on relance une partie en gros
-            statusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
-            statusLabel.setForeground(Color.BLACK);
+            _statusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+            _statusLabel.setForeground(Color.BLACK);
         }
 
         // gestion taille de la grille
         int newSize = game.getHumanPlayer().getGrid().getSize();
-        if (this.currentGridSize != newSize) {
+        if (this._currentGridSize != newSize) {
             updateLayouts(newSize);
-            this.currentGridSize = newSize;
+            this._currentGridSize = newSize;
         }
 
-        drawGrid(humanGridPanel, game.getHumanPlayer().getGrid(), false);
+        drawGrid(_humanGridPanel, game.getHumanPlayer().getGrid(), false);
 
         // pr afficher les bateaux dans le cas on ou on a perdu en gros, on voudrait bien voir les bateau de l'adversaire
         boolean hideEnemyBoats = (game.getState() != navalBattle.model.GameState.GAME_OVER);
 
-        drawGrid(computerGridPanel, game.getComputerPlayer().getGrid(), hideEnemyBoats);
+        drawGrid(_computerGridPanel, game.getComputerPlayer().getGrid(), hideEnemyBoats);
     }
     private void updateLayouts(int size) {
-        humanGridPanel.setLayout(new GridLayout(size, size));
-        computerGridPanel.setLayout(new GridLayout(size, size));
+        _humanGridPanel.setLayout(new GridLayout(size, size));
+        _computerGridPanel.setLayout(new GridLayout(size, size));
         // On force la validation pour que Swing prenne en compte le changement
-        humanGridPanel.revalidate();
-        computerGridPanel.revalidate();
+        _humanGridPanel.revalidate();
+        _computerGridPanel.revalidate();
     }
 
     private JPanel wrap(JPanel p, String title) {
@@ -123,7 +123,7 @@ public class GamePanel extends JPanel {
                     cell.addMouseListener(new MouseAdapter() {
                         @Override
                         public void mousePressed(MouseEvent e) {
-                            controller.gridClicked(cx, cy);
+                            _controller.gridClicked(cx, cy);
                         }
                     });
                 }

@@ -12,22 +12,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Game {
-    private Player human;
-    private Player computer;
-    private Player currentPlayer;
-    private List<GameObserver> observers = new ArrayList<>();
-    private String statusMessage;
-    private GameState state;
-    private boolean isGameOver;
+    private Player _human;
+    private Player _computer;
+    private Player _currentPlayer;
+    private List<GameObserver> _observers = new ArrayList<>();
+    private String _statusMessage;
+    private GameState _state;
+    private boolean _isGameOver;
 
     public Game() {
         // init temporaire, sera écrasé par initializeGame
-        this.state = GameState.CONFIGURATION;
-        this.statusMessage = "Configuration moment";
+        this._state = GameState.CONFIGURATION;
+        this._statusMessage = "Configuration moment";
     }
 
-    public void addObserver(GameObserver o) { observers.add(o); }
-    private void notifyObservers() { for (GameObserver o : observers) o.update(this); }
+    public void addObserver(GameObserver o) { _observers.add(o); }
+    private void notifyObservers() { for (GameObserver o : _observers) o.update(this); }
 
     public void initializeGame(GameSettings settings) {
         System.out.println("Initialisation du jeu moment");
@@ -35,15 +35,15 @@ public class Game {
         Grid g1 = new Grid(settings);
         Grid g2 = new Grid(settings);
 
-        this.human = new HumanPlayer(g1);
-        this.computer = new ComputerPlayer(g2);
+        this._human = new HumanPlayer(g1);
+        this._computer = new ComputerPlayer(g2);
 
-        this.human.placeShipsRandomly();
-        this.computer.placeShipsRandomly();
+        this._human.placeShipsRandomly();
+        this._computer.placeShipsRandomly();
 
-        this.currentPlayer = this.human;
-        this.isGameOver = false;
-        this.statusMessage = "Nouvelle partie ! À vous de tirer.";
+        this._currentPlayer = this._human;
+        this._isGameOver = false;
+        this._statusMessage = "Nouvelle partie ! À vous de tirer.";
 
         setState(GameState.PLAYING);
     }
@@ -51,13 +51,13 @@ public class Game {
     public void processHumanAttack(Coords coords) {
         // vérifications de base quand mm
         //aussi tout les println c'est du debug pur et dur pour m'assurer que c'était cohérent et que j'était pas fou
-        if (state != GameState.PLAYING || isGameOver) {
+        if (_state != GameState.PLAYING || _isGameOver) {
             System.out.println("Tir refusé : Jeu pas en cours.");
             return;
         }
 
         // empêcher de tirer pendant que l'ordi réfléchit, car azy me suis dit autant mettre une petite tempo pour simuler l'ia qui réfléchit ptdr
-        if (currentPlayer != human) {
+        if (_currentPlayer != _human) {
             System.out.println("Tir refusé : Ce n'est pas votre tour.");
             return;
         }
@@ -66,19 +66,19 @@ public class Game {
 
         // tir de l'humain
         // on vérifie le résultat pour ne pas compter un tir invalide (hors zone ou déjà touché)
-        boolean validShot = computer.getGrid().receiveShot(coords, human.getCurrentWeapon());
+        boolean validShot = _computer.getGrid().receiveShot(coords, _human.getCurrentWeapon());
 
         // pour l'instant on laisse couler,mais on pourrait rajouter ici une vérif pr pas jouer 2 fois la même case
 
         // verif de la victoire
-        if (computer.hasLost()) {
-            statusMessage = "VICTOIRE ! Vous avez coulé tous les navires !";
-            isGameOver = true;
+        if (_computer.hasLost()) {
+            _statusMessage = "VICTOIRE ! Vous avez coulé tous les navires !";
+            _isGameOver = true;
             setState(GameState.GAME_OVER);
         } else {
             // l'ia joue alors
-            statusMessage = "Tir effectué. L'IA réfléchit...";
-            this.currentPlayer = computer;
+            _statusMessage = "Tir effectué. L'IA réfléchit...";
+            this._currentPlayer = _computer;
             notifyObservers(); // maj vue (affiche tir j humain
 
             // tour de l'ordi lancé quand même
@@ -99,33 +99,33 @@ public class Game {
             }
 
             // simulation IA en détente
-            ComputerPlayer cp = (ComputerPlayer) computer;
-            Coords target = cp.chooseMove(human.getGrid());
+            ComputerPlayer cp = (ComputerPlayer) _computer;
+            Coords target = cp.chooseMove(_human.getGrid());
 
-            human.getGrid().receiveShot(target, cp.getCurrentWeapon());
+            _human.getGrid().receiveShot(target, cp.getCurrentWeapon());
 
             // maj de l'interface
             SwingUtilities.invokeLater(() -> {
-                if (human.hasLost()) {
-                    statusMessage = "DÉFAITE... L'ordinateur a gagné.";
-                    isGameOver = true;
+                if (_human.hasLost()) {
+                    _statusMessage = "DÉFAITE... L'ordinateur a gagné.";
+                    _isGameOver = true;
                     setState(GameState.GAME_OVER);
                 } else {
-                    statusMessage = "L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + ". À vous !";
-                    currentPlayer = human; // on rend la main à l'humain
+                    _statusMessage = "L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + ". À vous !";
+                    _currentPlayer = _human; // on rend la main à l'humain
                     notifyObservers();
                 }
             });
         }).start();
     }
 
-    public String getStatusMessage() { return statusMessage; }
-    public Player getComputerPlayer() { return computer; }
-    public Player getHumanPlayer() { return human; }
+    public String getStatusMessage() { return _statusMessage; }
+    public Player getComputerPlayer() { return _computer; }
+    public Player getHumanPlayer() { return _human; }
 
-    public GameState getState() { return state; }
+    public GameState getState() { return _state; }
     private void setState(GameState newState) {
-        this.state = newState;
+        this._state = newState;
         notifyObservers();
     }
 }
