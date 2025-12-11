@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Random;
 
 public abstract class Player {
-    // Champs fusionnés (Convention _underscore gardée pour compatibilité)
     protected Grid _grid;
     protected List<Ship> _ships;
     protected List<Trap> _traps;

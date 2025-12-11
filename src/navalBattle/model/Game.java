@@ -11,7 +11,7 @@ import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Game {
+public class  Game {
     private Player human;
     private Player computer;
     private Player currentPlayer;

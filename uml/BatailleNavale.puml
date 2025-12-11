@@ -2,16 +2,23 @@
 skinparam linetype ortho
 skinparam classFontStyle Bold
 
-package model {
+package model
+{
 
     class Game {
-        - lastFeedback : String
-        + <<create>> Game(settings: GameSettings)
-        + startGame()
-        + nextTurn()
-        + performAttack(attacker: Player, target: Player, coords: Coords, weapon: Weapon)
-        + checkEndGame() : Boolean
-        + getLastFeedback() : String
+        - _statusMessage : String
+        - _isGameOver : boolean
+        + <<create>> Game()
+        + addObserver(o : GameObserver)
+        - notifyObserver()
+        - initializeGame(settings: GameSettings)
+        + processHumanAttack(coords : Coords)
+        - startComputerTurn()
+        + getStatusMessage() : String
+        + getComputerPlayer() : Player
+        + getHumanPlayer() : Player
+        + getState() : GameState
+        + setState(newState : GameState)
     }
 
     enum GameState {
@@ -22,51 +29,69 @@ package model {
     }
 
     class GameSettings {
-        - gridSize : Integer
-        - isIslandMode : Boolean
+        - _gridSize : Integer
+        - _isIslandMode : Boolean
         + getGridSize(): Integer
+        + isIslandMode(): Boolean
+        + getShipConfig(): Map
+        + getCountForShip(type: ShipType) : Integer
     }
 
     package players {
         abstract class Player {
-            - tornadoTurnsLeft : Integer
-            + <<create>> Player()
-            + placeShipsRandomly(ships: List<Ship>)
+            - _tornadoTurnsLeft : Integer
+            + <<create>> Player(grid : Grid)
+            - initializeShip()
+            + placeShipsRandomly()
             + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation)
-            + placeTraps()
+            + placeTraps() : Boolean
+            + hasLost() : Boolean
+            + getGrid() : Grid
+            + getShips() : List<Ships>
+            + getCurrentWeapons() : Weapon
+            + setCurrentWeapon(newWeapon : Weapon)
             + getTornadoTurnsLeft() : Integer
         }
-        class HumanPlayer extends Player {}
+        class HumanPlayer extends Player {
+            + <<create>> HumanPlayer(grid : Grid)
+        }
         class ComputerPlayer extends Player {
-            + chooseNextMove(targetGrid: Grid) : Coords
+            + <<create>> ComputerPlayer(grid : Grid)
+            + chooseMove(targetGrid: Grid) : Coords
         }
     }
 
     package tray {
          class Grid {
-            - size : integer
+            - _size : Integer
             + <<create>> Grid(settings: GameSettings)
             + getSize(): Integer
             + getTile(coords: Coords) : Tile
+            + isValidCoords(coords : Coords) : Boolean
+            + receiveShot(coords : Coords, weapon : Weapons) : boolean
             + placeShipPart(shipPart: ShipPart, coords: Coords)
+            + placeShip(ship : Ship,start : Coords, orientation : Orientation)
+            + canPlaceShip(ship : Ship,start : Coords, orientation : Orientation) : Boolean
             + placeTrap(trap: Trap, coords: Coords)
             + deployableBoat(coords: Coords, orientation: Orientation, shipSize: Integer): Boolean
-            + isValidCoords(coords : Coords) : Boolean
-            + canPlaceShip(ship : Ship,coords : Coords,orientation : Orientation)
         }
-     }
+
 
         class Coords {
-            - x : Integer
-            - y : Integer
+            - _x : Integer
+            - _y : Integer
             + <<create>> Coords(x: Integer, y: Integer)
             + getCoords() : Integer[*]
+            + getX() : Integer
+            + getY() : Integer
             + setCoords( coords: Integer[*] )
+            + toString() : String
         }
 
         class Tile {
             + <<create>> Tile()
             + setState(state: TileState)
+            + getState() : TileState
             + getShipPart() : ShipPart
             + setShipPart(shipPart: ShipPart)
             + getTrap() : Trap
@@ -103,9 +128,12 @@ package model {
         }
         abstract class Ship {
             - size : Integer
+            - health : Integer
             + <<create>> Ship(size: int)
-            + isSunk() : boolean
+            + getSize() : Integer
+            + isSunk() : Boolean
             + registerHit()
+            + getParts() : List<ShipPart>
         }
         class ShipPart {
             + <<create>> ShipPart(parent: Ship)
@@ -131,21 +159,21 @@ package model {
     package objects {
         abstract class Weapon {
             + <<create>> Weapon()
-            + use(game: Game, attacker: Player, target: Player, coords: Coords)
+            + use(grid : Grid, coords : Coords  )
         }
         class BasicMissile extends Weapon{
         +<<create>>Bomb()
-            + use(game: Game, attacker: Player, target: Player, coords: Coords)
+            + use(grid : Grid, coords : Coords  )
 
         }
 
         class Bomb extends Weapon {
             + <<create>> Bomb()
-            + use(game: Game, attacker: Player, target: Player, coords: Coords)
+            + use(grid : Grid, coords : Coords  )
         }
         class Sonar extends Weapon {
             + <<create>> Sonar()
-            + use(game: Game, attacker: Player, target: Player, coords: Coords)
+            + use(grid : Grid, coords : Coords  )
         }
 
         abstract class Trap  {
@@ -161,29 +189,40 @@ package model {
             + onHit(game: Game, attacker: Player, owner: Player, coords: Coords)
         }
     }
+
 }
 
 package view {
-    interface IGameObserver {
+    interface GameObserver {
         + update(game: Game)
     }
 
-    class MainFrame extends JFrame implements IGameObserver {
-        + showScreen(screenName: String)
+    class MainFrame extends JFrame implements GameObserver {
+        + <<create>> MainFrame(game : Game, gameController : GameController)
         + update(game: Game)
     }
 
-    abstract class BasePanel extends JPanel {
-        # controller : GameController
+    class ConfigPanel{
+
     }
 
-    class ConfigPanel extends BasePanel {}
-    class PositioningPanel extends BasePanel {}
-    class GamePanel extends BasePanel {}
-    class EndPanel extends BasePanel {}
+
+
+    class GamePanel{
+
+    }
+    class EndPanel{
+
+    }
+
+    class JPanel{}
+    class JSpinner{}
+    class JCheckBox{}
+    class JFrame{}
+    class CardLayout{}
+    class JLabel{}
 }
 
-' --- PACKAGE CONTROLLER ---
 package controller {
     class GameController {
         + <<create>> GameController(view: MainFrame)
@@ -196,28 +235,48 @@ package controller {
 
 Game "1" *--> "1\n-_player1" Player : contient\t >
 Game "1" *--> "1_\n-_player2" Player : contient\t >
-Game "1" o--> "1\n-_settings" GameSettings : est configuré\t >
 Game "1" o--> "1\n-_currentPlayer" Player : joué par\t >
+Game "1" o--> "*\n-_observers" GameObserver : observe\t >
+Game "1" o--> "1\n-_state" GameState : a pour état \t >
+
 
 Player "1" *--> "1\n-_grid" Grid : joue sur\t >
 Player "1" *--> "*\n-_ships" Ship : possède dans sa flotte\t >
-Player "1" *--> "*\n-_weapons" Weapon : est armé\t >
+Player "1" *--> "*\n-_weapons" Weapon : est armées\t >
+Player "1" *--> "1\n-_currentWeapons" Weapon : est actuellement armé\t >
 Player "1" *--> "*\n-_traps" Trap : possède\t >
 
 Grid "1" *--> "*\n-_cases" Tile : contient\t >
 Tile "1" o--> "0..1\n-_shipPart" ShipPart : contient\t >
+Tile "1" o--> "0..1\n-_state" TileState : contient\t >
 Tile "1" o--> "0..1\n-_trap" Trap : contient\t >
-ShipPart "1" o--> "1\n-_parentShip" Ship : se décompose\t >
+ShipPart "1" o--> "1\n-_parentShip" Ship : provient de\t >
+Ship "1" o--> "*\n-_parts" Ship : se décompose\t >
+
+
 
 GameSettings *--> "*\n-_shipCounts" ShipType : sauvegarde\t >
 GameController "1" o--> "1\n-_game" Game : interagit\t >
 GameController "1" --o "1" MainFrame : "référence"
-MainFrame *--> "1" ConfigPanel
-MainFrame *--> "1" PositioningPanel
-MainFrame *--> "1" GamePanel
-MainFrame *--> "1" EndPanel
 
-Game o..> IGameObserver : "use"
+MainFrame "1" *--> "1\-_configPanel" ConfigPanel: \t >
+MainFrame "1" *--> "1\n-_gamePanel" GamePanel: \t >
+MainFrame "1"*--> "1\n-_cardLayout" CardLayout: \t >
+MainFrame "1" *--> "1\n mainContainer" JPanel : \t >
+
+ConfigPanel "1" *--> "1\n" GameController : \t >
+ConfigPanel  "1" *--> "1\n" JSpinner : \t >
+ConfigPanel  "1" *--> "1\n" JCheckBox : \t >
+ConfigPanel  "1" *--> "*\n" JSpinner : \t >
+
+GamePanel "1" *--> "1\n" GameController : \t >
+GamePanel "1" *--> "1\n" JPanel : \t >
+GamePanel "1" *--> "1\n" JPanel : \t >
+GamePanel "1" *--> "1\n" JLabel: \t >
+
+
+
+Game o..> GameObserver : "use"
 MainFrame ..> Game : "use"
 
 ShipFactory ..> Ship : "use"
