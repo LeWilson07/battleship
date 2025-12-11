@@ -120,6 +120,12 @@ public class Game {
         }).start();
     }
 
+    public void finishPlacement() {
+        this._statusMessage = "Placement terminé ! À vous de tirer.";
+        this._currentPlayer = this._human;
+        setState(GameState.PLAYING);
+    }
+
     public String getStatusMessage() { return _statusMessage; }
     public Player getComputerPlayer() { return _computer; }
     public Player getHumanPlayer() { return _human; }

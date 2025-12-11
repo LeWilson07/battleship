@@ -17,6 +17,7 @@ public class MainFrame extends JFrame implements GameObserver {
     private final GamePanel _gamePanel;
     private  PlacementGridPanel _placementPanel;
     private ShipPlacementController _shipPlacementController;
+    private GameController _controller;
 
     public MainFrame(Game game, GameController controller) {
         game.addObserver(this);
@@ -25,6 +26,7 @@ public class MainFrame extends JFrame implements GameObserver {
         setSize(1000, 600);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
+        _controller = controller;
 
         _cardLayout = new CardLayout();
         _mainContainer = new JPanel(_cardLayout);
@@ -51,7 +53,7 @@ public class MainFrame extends JFrame implements GameObserver {
             _cardLayout.show(_mainContainer, GameState.CONFIGURATION.toString());
         } else if (state == GameState.PLACEMENT) {
             _shipPlacementController = new ShipPlacementController(); // champ à ajouter à MainFrame
-            _placementPanel = new PlacementGridPanel(game.getHumanPlayer(), _shipPlacementController);
+            _placementPanel = new PlacementGridPanel(game.getHumanPlayer(), _shipPlacementController, _controller);
 
             // panneau de sélection à gauche
             JPanel left = new JPanel();

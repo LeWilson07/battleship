@@ -24,4 +24,9 @@ public class GameController {
         // baaaam on joue
         game.processHumanAttack(new Coords(x, y));
     }
+
+    public void finishPlacement() {
+        game.finishPlacement();
+    }
+
 }
