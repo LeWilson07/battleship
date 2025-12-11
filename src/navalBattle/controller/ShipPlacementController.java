@@ -4,22 +4,15 @@ import navalBattle.model.ships.Orientation;
 import navalBattle.model.ships.Ship;
 
 public class ShipPlacementController {
-    private Ship _ShipToPlace = null;
+    private Ship _selectedShip = null;
     private Orientation _orientation = Orientation.HORIZONTAL;
 
-    public void selectShip(Ship b) {
-        this._ShipToPlace = b;
-    }
+    public void selectShip(Ship s) { _selectedShip = s; }
+    public Ship getSelectedShip() { return _selectedShip; }
+    public void clearSelection() { _selectedShip = null; }
 
-    public Ship getSelectedShip() {
-        return _ShipToPlace;
-    }
-
-    public Orientation getOrientation() {
-        return _orientation;
-    }
-
+    public Orientation getOrientation() { return _orientation; }
     public void toggleOrientation() {
-        _orientation = (_orientation == Orientation.HORIZONTAL ? Orientation.VERTICAL : Orientation.HORIZONTAL);
+        _orientation = (_orientation == Orientation.HORIZONTAL) ? Orientation.VERTICAL : Orientation.HORIZONTAL;
     }
 }

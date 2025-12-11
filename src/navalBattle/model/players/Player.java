@@ -64,6 +64,9 @@ public abstract class Player {
         if (!_grid.deployableBoat(coords, orientation, ship.getSize())) {
             return false;
         }
+        ship.setCoords(coords);
+        ship.setOrientation(orientation);
+        ship.setPlaced(true);
 
         List<ShipPart> shipParts = ship.getParts();
         int[] coordsTile = coords.getCoords();

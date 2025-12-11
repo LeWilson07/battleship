@@ -38,14 +38,15 @@ public class Game {
         this._human = new HumanPlayer(g1);
         this._computer = new ComputerPlayer(g2);
 
-        this._human.placeShipsRandomly();
+        //this._human.placeShipsRandomly();
         this._computer.placeShipsRandomly();
 
         this._currentPlayer = this._human;
         this._isGameOver = false;
         this._statusMessage = "Nouvelle partie ! À vous de tirer.";
 
-        setState(GameState.PLAYING);
+        setState(GameState.PLACEMENT);
+        //setState(GameState.PLAYING);
     }
 
     public void processHumanAttack(Coords coords) {
