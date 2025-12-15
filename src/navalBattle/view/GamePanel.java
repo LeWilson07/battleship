@@ -2,7 +2,6 @@ package navalBattle.view;
 
 import navalBattle.controller.GameController;
 import navalBattle.model.Game;
-import navalBattle.model.players.Player;
 import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
 import navalBattle.model.tray.TileState;
@@ -13,31 +12,31 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 public class GamePanel extends JPanel {
-    private final GameController controller;
-    private JLabel statusLabel;
+    private final GameController _controller;
+    private JLabel _statusLabel;
 
     // On stocke les références directes aux cellules graphiques
-    private JPanel[][] humanCells;
-    private JPanel[][] computerCells;
+    private JPanel[][] _humanCells;
+    private JPanel[][] _computerCells;
 
-    private JPanel humanGridPanel;
-    private JPanel computerGridPanel;
+    private JPanel _humanGridPanel;
+    private JPanel _computerGridPanel;
 
     public GamePanel(GameController controller) {
         this._controller = controller;
         setLayout(new BorderLayout());
 
-        statusLabel = new JLabel("En attente...");
-        statusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
-        statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        add(statusLabel, BorderLayout.NORTH);
+        _statusLabel = new JLabel("En attente...");
+        _statusLabel.setFont(new Font("SansSerif", Font.BOLD, 16));
+        _statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        add(_statusLabel, BorderLayout.NORTH);
 
         JPanel center = new JPanel(new GridLayout(1, 2, 20, 0));
-        humanGridPanel = new JPanel();
-        computerGridPanel = new JPanel();
+        _humanGridPanel = new JPanel();
+        _computerGridPanel = new JPanel();
 
-        center.add(wrap(humanGridPanel, "Votre Flotte"));
-        center.add(wrap(computerGridPanel, "Zone Ennemie"));
+        center.add(wrap(_humanGridPanel, "Votre Flotte"));
+        center.add(wrap(_computerGridPanel, "Zone Ennemie"));
         add(center, BorderLayout.CENTER);
     }
 
@@ -46,16 +45,16 @@ public class GamePanel extends JPanel {
         int size = game.getHumanPlayer().getGrid().getSize();
 
         // Initialisation des tableaux de stockage
-        humanCells = new JPanel[size][size];
-        computerCells = new JPanel[size][size];
+        _humanCells = new JPanel[size][size];
+        _computerCells = new JPanel[size][size];
 
         // Construction graphique unique
-        buildGridPanel(humanGridPanel, humanCells, size, false);
-        buildGridPanel(computerGridPanel, computerCells, size, true);
+        buildGridPanel(_humanGridPanel, _humanCells, size, false);
+        buildGridPanel(_computerGridPanel, _computerCells, size, true);
 
         // Premier remplissage des couleurs
-        refreshFullGrid(game.getHumanPlayer().getGrid(), humanCells, false);
-        refreshFullGrid(game.getComputerPlayer().getGrid(), computerCells, true);
+        refreshFullGrid(game.getHumanPlayer().getGrid(), _humanCells, false);
+        refreshFullGrid(game.getComputerPlayer().getGrid(), _computerCells, true);
     }
 
     // Construction de la grille (Layout + Listeners)
@@ -88,7 +87,7 @@ public class GamePanel extends JPanel {
 
     // Mise à jour d'UNE SEULE case
     public void updateSingleCell(Grid grid, Coords c, boolean isEnemy) {
-        JPanel[][] targetArray = isEnemy ? computerCells : humanCells;
+        JPanel[][] targetArray = isEnemy ? _computerCells : _humanCells;
 
         // Sécurité
         if (targetArray == null || c.getX() >= targetArray.length) return;
@@ -130,12 +129,12 @@ public class GamePanel extends JPanel {
     }
 
     public void updateMessage(String msg) {
-        statusLabel.setText(msg);
+        _statusLabel.setText(msg);
     }
 
     // Révéler tout à la fin
     public void showAll(Game game) {
-        refreshFullGrid(game.getComputerPlayer().getGrid(), computerCells, false); // false = ne plus cacher
+        refreshFullGrid(game.getComputerPlayer().getGrid(), _computerCells, false); // false = ne plus cacher
     }
 
     private JPanel wrap(JPanel p, String title) {

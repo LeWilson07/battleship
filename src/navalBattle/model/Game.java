@@ -21,28 +21,28 @@ public class Game {
     private boolean _isGameOver;
 
     public Game() {
-        this.state = GameState.CONFIGURATION;
-        this.statusMessage = "Configuration...";
+        this._state = GameState.CONFIGURATION;
+        this._statusMessage = "Configuration...";
     }
 
-    public void addObserver(GameObserver o) { observers.add(o); }
+    public void addObserver(GameObserver o) { _observers.add(o); }
 
     // --- MÉTHODES DE NOTIFICATION ---
     private void fireGameStateChanged() {
-        for (GameObserver o : observers) o.onGameStateChanged(this.state);
+        for (GameObserver o : _observers) o.onGameStateChanged(this._state);
     }
     private void fireGridCellChanged(Grid grid, Coords c) {
-        for (GameObserver o : observers) o.onGridCellChanged(grid, c);
+        for (GameObserver o : _observers) o.onGridCellChanged(grid, c);
     }
     private void fireMessageChanged(String msg) {
-        this.statusMessage = msg;
-        for (GameObserver o : observers) o.onMessageChanged(msg);
+        this._statusMessage = msg;
+        for (GameObserver o : _observers) o.onMessageChanged(msg);
     }
     private void fireTurnChanged() {
-        for (GameObserver o : observers) o.onTurnChanged(this.currentPlayer);
+        for (GameObserver o : _observers) o.onTurnChanged(this._currentPlayer);
     }
     private void fireGameOver(boolean humanWon) {
-        for (GameObserver o : observers) o.onGameOver(humanWon);
+        for (GameObserver o : _observers) o.onGameOver(humanWon);
     }
     // -------------------------------
 
@@ -53,11 +53,11 @@ public class Game {
         this._human = new HumanPlayer(g1);
         this._computer = new ComputerPlayer(g2);
 
-        //this._human.placeShipsRandomly();
+        this._human.placeShipsRandomly();
         this._computer.placeShipsRandomly();
 
-        this.currentPlayer = this.human;
-        this.isGameOver = false;
+        this._currentPlayer = this._human;
+        this._isGameOver = false;
 
         setState(GameState.PLAYING);
         fireMessageChanged("Nouvelle partie ! À vous de tirer.");
@@ -65,23 +65,23 @@ public class Game {
     }
 
     public void processHumanAttack(Coords coords) {
-        if (state != GameState.PLAYING || isGameOver || currentPlayer != human) return;
+        if (_state != GameState.PLAYING || _isGameOver || _currentPlayer != _human) return;
 
         // Tir
-        boolean alreadyHit = !computer.getGrid().receiveShot(coords, human.getCurrentWeapon());
+        boolean alreadyHit = !_computer.getGrid().receiveShot(coords, _human.getCurrentWeapon());
         if(alreadyHit) return; // Si déjà tiré ici, on ne fait rien
 
         // NOTIF I : La case a changé visuellement
-        fireGridCellChanged(computer.getGrid(), coords);
+        fireGridCellChanged(_computer.getGrid(), coords);
 
-        if (computer.hasLost()) {
+        if (_computer.hasLost()) {
             fireMessageChanged("VICTOIRE ! Vous avez coulé tous les navires !");
-            isGameOver = true;
+            _isGameOver = true;
             setState(GameState.GAME_OVER);
             fireGameOver(true);
         } else {
             fireMessageChanged("Tir effectué. L'IA réfléchit...");
-            this.currentPlayer = computer;
+            this._currentPlayer = _computer;
             fireTurnChanged(); // NOTIF II : Changement de tour
 
             startComputerTurn();
@@ -94,38 +94,44 @@ public class Game {
                 Thread.sleep(800); // Petit délai dramatique
             } catch (InterruptedException e) { e.printStackTrace(); }
 
-            ComputerPlayer cp = (ComputerPlayer) computer;
-            Coords target = cp.chooseMove(human.getGrid());
+            ComputerPlayer cp = (ComputerPlayer) _computer;
+            Coords target = cp.chooseMove(_human.getGrid());
 
             // Tir IA
-            human.getGrid().receiveShot(target, cp.getCurrentWeapon());
+            _human.getGrid().receiveShot(target, cp.getCurrentWeapon());
 
             // Comme on est dans un Thread séparé, on utilise invokeLater pour les notifs Swing
             SwingUtilities.invokeLater(() -> {
                 // NOTIF I : La case du joueur a changé
-                fireGridCellChanged(human.getGrid(), target);
+                fireGridCellChanged(_human.getGrid(), target);
 
-                if (human.hasLost()) {
+                if (_human.hasLost()) {
                     fireMessageChanged("DÉFAITE... L'ordinateur a gagné.");
-                    isGameOver = true;
+                    _isGameOver = true;
                     setState(GameState.GAME_OVER);
                     fireGameOver(false);
                 } else {
                     fireMessageChanged("L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + ". À vous !");
-                    currentPlayer = human;
+                    _currentPlayer = _human;
                     fireTurnChanged();
                 }
             });
         }).start();
     }
 
-    public Player getComputerPlayer() { return computer; }
-    public Player getHumanPlayer() { return human; }
-    public GameState getState() { return state; }
+    public Player getComputerPlayer() { return _computer; }
+    public Player getHumanPlayer() { return _human; }
+    public GameState getState() { return _state; }
 
     private void setState(GameState newState) {
-        this.state = newState;
+        this._state = newState;
         fireGameStateChanged();
     }
-    public String getStatusMessage() { return statusMessage; }
+    public String getStatusMessage() { return _statusMessage; }
+
+    public void finishPlacement() {
+        this._statusMessage = "Placement terminé ! À vous de tirer.";
+        this._currentPlayer = this._human;
+        setState(GameState.PLAYING);
+    }
 }
