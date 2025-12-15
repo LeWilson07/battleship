@@ -58,7 +58,7 @@ public class Grid {
         // On ne peut placer que sur de l'eau
         if (tile.getState() == TileState.WATER) {
             tile.setShipPart(shipPart);
-            tile.setState(TileState.SHIPPART); // Utilisation de TON enum
+            tile.setState(TileState.SHIPPART);
             return true;
         }
         return false;

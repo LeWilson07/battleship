@@ -21,17 +21,32 @@ public class Game {
     private boolean _isGameOver;
 
     public Game() {
-        // init temporaire, sera écrasé par initializeGame
-        this._state = GameState.CONFIGURATION;
-        this._statusMessage = "Configuration moment";
+        this.state = GameState.CONFIGURATION;
+        this.statusMessage = "Configuration...";
     }
 
-    public void addObserver(GameObserver o) { _observers.add(o); }
-    private void notifyObservers() { for (GameObserver o : _observers) o.update(this); }
+    public void addObserver(GameObserver o) { observers.add(o); }
+
+    // --- MÉTHODES DE NOTIFICATION ---
+    private void fireGameStateChanged() {
+        for (GameObserver o : observers) o.onGameStateChanged(this.state);
+    }
+    private void fireGridCellChanged(Grid grid, Coords c) {
+        for (GameObserver o : observers) o.onGridCellChanged(grid, c);
+    }
+    private void fireMessageChanged(String msg) {
+        this.statusMessage = msg;
+        for (GameObserver o : observers) o.onMessageChanged(msg);
+    }
+    private void fireTurnChanged() {
+        for (GameObserver o : observers) o.onTurnChanged(this.currentPlayer);
+    }
+    private void fireGameOver(boolean humanWon) {
+        for (GameObserver o : observers) o.onGameOver(humanWon);
+    }
+    // -------------------------------
 
     public void initializeGame(GameSettings settings) {
-        System.out.println("Initialisation du jeu moment");
-
         Grid g1 = new Grid(settings);
         Grid g2 = new Grid(settings);
 
@@ -41,98 +56,76 @@ public class Game {
         //this._human.placeShipsRandomly();
         this._computer.placeShipsRandomly();
 
-        this._currentPlayer = this._human;
-        this._isGameOver = false;
-        this._statusMessage = "Nouvelle partie ! À vous de tirer.";
+        this.currentPlayer = this.human;
+        this.isGameOver = false;
 
-        setState(GameState.PLACEMENT);
-        //setState(GameState.PLAYING);
+        setState(GameState.PLAYING);
+        fireMessageChanged("Nouvelle partie ! À vous de tirer.");
+        fireTurnChanged();
     }
 
     public void processHumanAttack(Coords coords) {
-        // vérifications de base quand mm
-        //aussi tout les println c'est du debug pur et dur pour m'assurer que c'était cohérent et que j'était pas fou
-        if (_state != GameState.PLAYING || _isGameOver) {
-            System.out.println("Tir refusé : Jeu pas en cours.");
-            return;
-        }
+        if (state != GameState.PLAYING || isGameOver || currentPlayer != human) return;
 
-        // empêcher de tirer pendant que l'ordi réfléchit, car azy me suis dit autant mettre une petite tempo pour simuler l'ia qui réfléchit ptdr
-        if (_currentPlayer != _human) {
-            System.out.println("Tir refusé : Ce n'est pas votre tour.");
-            return;
-        }
+        // Tir
+        boolean alreadyHit = !computer.getGrid().receiveShot(coords, human.getCurrentWeapon());
+        if(alreadyHit) return; // Si déjà tiré ici, on ne fait rien
 
-        System.out.println("Traitement du tir humain en " + coords.getX() + "," + coords.getY());
+        // NOTIF I : La case a changé visuellement
+        fireGridCellChanged(computer.getGrid(), coords);
 
-        // tir de l'humain
-        // on vérifie le résultat pour ne pas compter un tir invalide (hors zone ou déjà touché)
-        boolean validShot = _computer.getGrid().receiveShot(coords, _human.getCurrentWeapon());
-
-        // pour l'instant on laisse couler,mais on pourrait rajouter ici une vérif pr pas jouer 2 fois la même case
-
-        // verif de la victoire
-        if (_computer.hasLost()) {
-            _statusMessage = "VICTOIRE ! Vous avez coulé tous les navires !";
-            _isGameOver = true;
+        if (computer.hasLost()) {
+            fireMessageChanged("VICTOIRE ! Vous avez coulé tous les navires !");
+            isGameOver = true;
             setState(GameState.GAME_OVER);
+            fireGameOver(true);
         } else {
-            // l'ia joue alors
-            _statusMessage = "Tir effectué. L'IA réfléchit...";
-            this._currentPlayer = _computer;
-            notifyObservers(); // maj vue (affiche tir j humain
+            fireMessageChanged("Tir effectué. L'IA réfléchit...");
+            this.currentPlayer = computer;
+            fireTurnChanged(); // NOTIF II : Changement de tour
 
-            // tour de l'ordi lancé quand même
             startComputerTurn();
         }
     }
 
-
     private void startComputerTurn() {
         new Thread(() -> {
             try {
-                // petit délai pour faire "réfléchir" l'ordi (0.5 seconde
-                // c'est plus intéressant pr le joueur et comprendre que l'ordi a jouer
-                // sinon ta juste les deux affreuses cases qui s'affiche instant c pas ouf
-                Thread.sleep(500);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
+                Thread.sleep(800); // Petit délai dramatique
+            } catch (InterruptedException e) { e.printStackTrace(); }
 
-            // simulation IA en détente
-            ComputerPlayer cp = (ComputerPlayer) _computer;
-            Coords target = cp.chooseMove(_human.getGrid());
+            ComputerPlayer cp = (ComputerPlayer) computer;
+            Coords target = cp.chooseMove(human.getGrid());
 
-            _human.getGrid().receiveShot(target, cp.getCurrentWeapon());
+            // Tir IA
+            human.getGrid().receiveShot(target, cp.getCurrentWeapon());
 
-            // maj de l'interface
+            // Comme on est dans un Thread séparé, on utilise invokeLater pour les notifs Swing
             SwingUtilities.invokeLater(() -> {
-                if (_human.hasLost()) {
-                    _statusMessage = "DÉFAITE... L'ordinateur a gagné.";
-                    _isGameOver = true;
+                // NOTIF I : La case du joueur a changé
+                fireGridCellChanged(human.getGrid(), target);
+
+                if (human.hasLost()) {
+                    fireMessageChanged("DÉFAITE... L'ordinateur a gagné.");
+                    isGameOver = true;
                     setState(GameState.GAME_OVER);
+                    fireGameOver(false);
                 } else {
-                    _statusMessage = "L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + ". À vous !";
-                    _currentPlayer = _human; // on rend la main à l'humain
-                    notifyObservers();
+                    fireMessageChanged("L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + ". À vous !");
+                    currentPlayer = human;
+                    fireTurnChanged();
                 }
             });
         }).start();
     }
 
-    public void finishPlacement() {
-        this._statusMessage = "Placement terminé ! À vous de tirer.";
-        this._currentPlayer = this._human;
-        setState(GameState.PLAYING);
-    }
+    public Player getComputerPlayer() { return computer; }
+    public Player getHumanPlayer() { return human; }
+    public GameState getState() { return state; }
 
-    public String getStatusMessage() { return _statusMessage; }
-    public Player getComputerPlayer() { return _computer; }
-    public Player getHumanPlayer() { return _human; }
-
-    public GameState getState() { return _state; }
     private void setState(GameState newState) {
-        this._state = newState;
-        notifyObservers();
+        this.state = newState;
+        fireGameStateChanged();
     }
+    public String getStatusMessage() { return statusMessage; }
 }
