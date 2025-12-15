@@ -21,10 +21,7 @@ public class PlacementGridPanel extends JPanel {
     private int _cellSize;
     private Point hoverPoint = null;
 
-    public PlacementGridPanel(Player player,
-                              ShipPlacementController placementController,
-                              GameController gameController) {
-
+    public PlacementGridPanel(Player player, ShipPlacementController placementController, GameController gameController) {
         this._player = player;
         this._grid = player.getGrid();
         this._placementController = placementController;
