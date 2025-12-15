@@ -12,13 +12,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Game {
-    private Player human;
-    private Player computer;
-    private Player currentPlayer;
-    private List<GameObserver> observers = new ArrayList<>();
-    private String statusMessage;
-    private GameState state;
-    private boolean isGameOver;
+    private Player _human;
+    private Player _computer;
+    private Player _currentPlayer;
+    private List<GameObserver> _observers = new ArrayList<>();
+    private String _statusMessage;
+    private GameState _state;
+    private boolean _isGameOver;
 
     public Game() {
         this.state = GameState.CONFIGURATION;
@@ -50,11 +50,11 @@ public class Game {
         Grid g1 = new Grid(settings);
         Grid g2 = new Grid(settings);
 
-        this.human = new HumanPlayer(g1);
-        this.computer = new ComputerPlayer(g2);
+        this._human = new HumanPlayer(g1);
+        this._computer = new ComputerPlayer(g2);
 
-        this.human.placeShipsRandomly();
-        this.computer.placeShipsRandomly();
+        //this._human.placeShipsRandomly();
+        this._computer.placeShipsRandomly();
 
         this.currentPlayer = this.human;
         this.isGameOver = false;

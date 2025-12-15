@@ -24,7 +24,7 @@ public class GamePanel extends JPanel {
     private JPanel computerGridPanel;
 
     public GamePanel(GameController controller) {
-        this.controller = controller;
+        this._controller = controller;
         setLayout(new BorderLayout());
 
         statusLabel = new JLabel("En attente...");
@@ -74,7 +74,7 @@ public class GamePanel extends JPanel {
                     cell.addMouseListener(new MouseAdapter() {
                         @Override
                         public void mousePressed(MouseEvent e) {
-                            controller.gridClicked(cx, cy);
+                            _controller.gridClicked(cx, cy);
                         }
                     });
                 }

@@ -11,15 +11,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ConfigPanel extends JPanel {
-    private final GameController controller;
-    private JSpinner gridSizeSpinner;
-    private JCheckBox islandModeParams;
+    private final GameController _controller;
+    private JSpinner _gridSizeSpinner;
+    private JCheckBox _islandModeParams;
     // on stocke les spinners dans une Map pour les retrouver facilement par type de bateau, g pas eu d'autre idée j'admets
-    private Map<ShipType, JSpinner> shipCounts;
+    private Map<ShipType, JSpinner> _shipCounts;
 
     public ConfigPanel(GameController controller) {
-        this.controller = controller;
-        this.shipCounts = new HashMap<>();
+        this._controller = controller;
+        this._shipCounts = new HashMap<>();
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -36,11 +36,11 @@ public class ConfigPanel extends JPanel {
 
         gridPanel.add(new JLabel("Taille de la grille (6-20) : "));
         // Modèle : valeur par défaut 10, min 6, max 20, pas de 1
-        gridSizeSpinner = new JSpinner(new SpinnerNumberModel(10, 6, 20, 1));
-        gridPanel.add(gridSizeSpinner);
+        _gridSizeSpinner = new JSpinner(new SpinnerNumberModel(10, 6, 20, 1));
+        gridPanel.add(_gridSizeSpinner);
 
-        islandModeParams = new JCheckBox("Activer le mode Île (Bonus)");
-        gridPanel.add(islandModeParams);
+        _islandModeParams = new JCheckBox("Activer le mode Île (Bonus)");
+        gridPanel.add(_islandModeParams);
 
         add(gridPanel);
         add(Box.createVerticalStrut(20));
@@ -76,19 +76,19 @@ public class ConfigPanel extends JPanel {
         panel.add(new JLabel(label));
         // max 3 bateau de meme type normalement
         JSpinner spinner = new JSpinner(new SpinnerNumberModel(defaultVal, 0, 3, 1));
-        shipCounts.put(type, spinner);
+        _shipCounts.put(type, spinner);
         panel.add(spinner);
     }
 
     private void validateConfiguration() {
         // récup des valeurs
-        int size = (int) gridSizeSpinner.getValue();
-        boolean island = islandModeParams.isSelected();
+        int size = (int) _gridSizeSpinner.getValue();
+        boolean island = _islandModeParams.isSelected();
         Map<ShipType, Integer> fleet = new HashMap<>();
 
         int totalCases = 0;
 
-        for (Map.Entry<ShipType, JSpinner> entry : shipCounts.entrySet()) {
+        for (Map.Entry<ShipType, JSpinner> entry : _shipCounts.entrySet()) {
             int count = (int) entry.getValue().getValue();
             fleet.put(entry.getKey(), count);
 
@@ -99,6 +99,6 @@ public class ConfigPanel extends JPanel {
         GameSettings settings = new GameSettings(size, island, fleet);
 
         // bim le controleur va pouvoir faire son boulot :D
-        controller.validateSettings(settings);
+        _controller.validateSettings(settings);
     }
 }
