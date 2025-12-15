@@ -5,15 +5,23 @@ skinparam classFontStyle Bold
 package model
 {
 
-    class Game {
+class Game {
         - _statusMessage : String
         - _isGameOver : boolean
+
         + <<create>> Game()
         + addObserver(o : GameObserver)
-        - notifyObserver()
-        - initializeGame(settings: GameSettings)
+
+        - fireGameStateChanged()
+        - fireTurnChanged()
+        - fireGridCellChanged(grid : Grid, c : Coords)
+        - fireMessageChanged(msg : String)
+        - fireGameOver(humanWon : boolean)
+
+        + initializeGame(settings: GameSettings)
         + processHumanAttack(coords : Coords)
         - startComputerTurn()
+
         + getStatusMessage() : String
         + getComputerPlayer() : Player
         + getHumanPlayer() : Player
@@ -194,23 +202,34 @@ package model
 
 package view {
     interface GameObserver {
-        + update(game: Game)
+        + onGameStateChanged(newState: GameState)
+        + onTurnChanged(currentPlayer: Player)
+        + onGridCellChanged(grid: Grid, coords: Coords)
+        + onMessageChanged(newMessage: String)
+        + onGameOver(winner: Player)
     }
 
     class MainFrame extends JFrame implements GameObserver {
-        + <<create>> MainFrame(game : Game, gameController : GameController)
-        + update(game: Game)
+        + <<create>> MainFrame(game : Game, controller : GameController)
+        + onGameStateChanged(newState: GameState)
+        + onTurnChanged(currentPlayer: Player)
+        + onGridCellChanged(grid: Grid, coords: Coords)
+        + onMessageChanged(newMessage: String)
+        + onGameOver(humanWon: boolean)
     }
 
-    class ConfigPanel{
-
+    class ConfigPanel {
+        + updateFromSettings(settings: GameSettings)
     }
 
 
 
-    class GamePanel{
-
-    }
+    class GamePanel {
+        + initGrids(game: Game)
+        + updateSingleCell(grid: Grid, coords: Coords, isEnemy: boolean)
+        + updateMessage(msg: String)
+        + showAll(game: Game)
+        }
     class EndPanel{
 
     }
@@ -233,7 +252,7 @@ package controller {
     }
 }
 
-Game "1" *--> "1\n-_player1" Player : contient\t >
+Game "x" *--> "1\n-_player1" Player : contient\t >
 Game "1" *--> "1_\n-_player2" Player : contient\t >
 Game "1" o--> "1\n-_currentPlayer" Player : joué par\t >
 Game "1" o--> "*\n-_observers" GameObserver : observe\t >
@@ -273,6 +292,9 @@ GamePanel "1" *--> "1\n" GameController : \t >
 GamePanel "1" *--> "1\n" JPanel : \t >
 GamePanel "1" *--> "1\n" JPanel : \t >
 GamePanel "1" *--> "1\n" JLabel: \t >
+GamePanel "1" *--> "*\n" JPanel: \t >
+GamePanel "1" *--> "*\n" JPanel: \t>
+
 
 
 

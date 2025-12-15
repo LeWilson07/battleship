@@ -11,7 +11,7 @@ import javax.swing.SwingUtilities;
 import java.util.ArrayList;
 import java.util.List;
 
-public class  Game {
+public class Game {
     private Player human;
     private Player computer;
     private Player currentPlayer;
@@ -21,17 +21,32 @@ public class  Game {
     private boolean isGameOver;
 
     public Game() {
-        // init temporaire, sera écrasé par initializeGame
         this.state = GameState.CONFIGURATION;
-        this.statusMessage = "Configuration moment";
+        this.statusMessage = "Configuration...";
     }
 
     public void addObserver(GameObserver o) { observers.add(o); }
-    private void notifyObservers() { for (GameObserver o : observers) o.update(this); }
+
+    // --- MÉTHODES DE NOTIFICATION ---
+    private void fireGameStateChanged() {
+        for (GameObserver o : observers) o.onGameStateChanged(this.state);
+    }
+    private void fireGridCellChanged(Grid grid, Coords c) {
+        for (GameObserver o : observers) o.onGridCellChanged(grid, c);
+    }
+    private void fireMessageChanged(String msg) {
+        this.statusMessage = msg;
+        for (GameObserver o : observers) o.onMessageChanged(msg);
+    }
+    private void fireTurnChanged() {
+        for (GameObserver o : observers) o.onTurnChanged(this.currentPlayer);
+    }
+    private void fireGameOver(boolean humanWon) {
+        for (GameObserver o : observers) o.onGameOver(humanWon);
+    }
+    // -------------------------------
 
     public void initializeGame(GameSettings settings) {
-        System.out.println("Initialisation du jeu moment");
-
         Grid g1 = new Grid(settings);
         Grid g2 = new Grid(settings);
 
@@ -43,89 +58,74 @@ public class  Game {
 
         this.currentPlayer = this.human;
         this.isGameOver = false;
-        this.statusMessage = "Nouvelle partie ! À vous de tirer.";
 
         setState(GameState.PLAYING);
+        fireMessageChanged("Nouvelle partie ! À vous de tirer.");
+        fireTurnChanged();
     }
 
     public void processHumanAttack(Coords coords) {
-        // vérifications de base quand mm
-        //aussi tout les println c'est du debug pur et dur pour m'assurer que c'était cohérent et que j'était pas fou
-        if (state != GameState.PLAYING || isGameOver) {
-            System.out.println("Tir refusé : Jeu pas en cours.");
-            return;
-        }
+        if (state != GameState.PLAYING || isGameOver || currentPlayer != human) return;
 
-        // empêcher de tirer pendant que l'ordi réfléchit, car azy me suis dit autant mettre une petite tempo pour simuler l'ia qui réfléchit ptdr
-        if (currentPlayer != human) {
-            System.out.println("Tir refusé : Ce n'est pas votre tour.");
-            return;
-        }
+        // Tir
+        boolean alreadyHit = !computer.getGrid().receiveShot(coords, human.getCurrentWeapon());
+        if(alreadyHit) return; // Si déjà tiré ici, on ne fait rien
 
-        System.out.println("Traitement du tir humain en " + coords.getX() + "," + coords.getY());
+        // NOTIF I : La case a changé visuellement
+        fireGridCellChanged(computer.getGrid(), coords);
 
-        // tir de l'humain
-        // on vérifie le résultat pour ne pas compter un tir invalide (hors zone ou déjà touché)
-        boolean validShot = computer.getGrid().receiveShot(coords, human.getCurrentWeapon());
-
-        // pour l'instant on laisse couler,mais on pourrait rajouter ici une vérif pr pas jouer 2 fois la même case
-
-        // verif de la victoire
         if (computer.hasLost()) {
-            statusMessage = "VICTOIRE ! Vous avez coulé tous les navires !";
+            fireMessageChanged("VICTOIRE ! Vous avez coulé tous les navires !");
             isGameOver = true;
             setState(GameState.GAME_OVER);
+            fireGameOver(true);
         } else {
-            // l'ia joue alors
-            statusMessage = "Tir effectué. L'IA réfléchit...";
+            fireMessageChanged("Tir effectué. L'IA réfléchit...");
             this.currentPlayer = computer;
-            notifyObservers(); // maj vue (affiche tir j humain
+            fireTurnChanged(); // NOTIF II : Changement de tour
 
-            // tour de l'ordi lancé quand même
             startComputerTurn();
         }
     }
 
-
     private void startComputerTurn() {
         new Thread(() -> {
             try {
-                // petit délai pour faire "réfléchir" l'ordi (0.5 seconde
-                // c'est plus intéressant pr le joueur et comprendre que l'ordi a jouer
-                // sinon ta juste les deux affreuses cases qui s'affiche instant c pas ouf
-                Thread.sleep(500);
-            } catch (InterruptedException e) {
-                e.printStackTrace();
-            }
+                Thread.sleep(800); // Petit délai dramatique
+            } catch (InterruptedException e) { e.printStackTrace(); }
 
-            // simulation IA en détente
             ComputerPlayer cp = (ComputerPlayer) computer;
             Coords target = cp.chooseMove(human.getGrid());
 
+            // Tir IA
             human.getGrid().receiveShot(target, cp.getCurrentWeapon());
 
-            // maj de l'interface
+            // Comme on est dans un Thread séparé, on utilise invokeLater pour les notifs Swing
             SwingUtilities.invokeLater(() -> {
+                // NOTIF I : La case du joueur a changé
+                fireGridCellChanged(human.getGrid(), target);
+
                 if (human.hasLost()) {
-                    statusMessage = "DÉFAITE... L'ordinateur a gagné.";
+                    fireMessageChanged("DÉFAITE... L'ordinateur a gagné.");
                     isGameOver = true;
                     setState(GameState.GAME_OVER);
+                    fireGameOver(false);
                 } else {
-                    statusMessage = "L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + ". À vous !";
-                    currentPlayer = human; // on rend la main à l'humain
-                    notifyObservers();
+                    fireMessageChanged("L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + ". À vous !");
+                    currentPlayer = human;
+                    fireTurnChanged();
                 }
             });
         }).start();
     }
 
-    public String getStatusMessage() { return statusMessage; }
     public Player getComputerPlayer() { return computer; }
     public Player getHumanPlayer() { return human; }
-
     public GameState getState() { return state; }
+
     private void setState(GameState newState) {
         this.state = newState;
-        notifyObservers();
+        fireGameStateChanged();
     }
+    public String getStatusMessage() { return statusMessage; }
 }
