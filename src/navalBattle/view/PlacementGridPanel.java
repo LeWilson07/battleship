@@ -7,6 +7,7 @@ import navalBattle.model.ships.Orientation;
 import navalBattle.model.ships.Ship;
 import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
+import navalBattle.model.tray.TileState;
 
 import javax.swing.*;
 import java.awt.*;
@@ -123,10 +124,25 @@ public class PlacementGridPanel extends JPanel {
 
             _cellSize = Math.max(1, Math.min(getWidth(), getHeight()) / _grid.getSize());
 
-            // grille
+            // 1) Dessin de la grille à partir du TileState
             for (int y = 0; y < _grid.getSize(); y++) {
                 for (int x = 0; x < _grid.getSize(); x++) {
-                    g.setColor(new Color(173, 216, 230));
+
+                    TileState state = _grid.getTile(new Coords(x, y)).getState();
+                    Color color;
+
+                    switch (state) {
+                        case WATER -> color = new Color(173, 216, 230);
+                        case SHIPPART -> color = Color.GRAY;
+                        case MISS -> color = Color.WHITE;
+                        case HIT -> color = Color.ORANGE;
+                        case SUNK -> color = Color.RED;
+                        case TRAP -> color = new Color(100, 0, 100);
+                        case ISLAND -> color = new Color(34, 139, 34);
+                        default -> color = Color.BLACK;
+                    }
+
+                    g.setColor(color);
                     g.fillRect(x * _cellSize, y * _cellSize, _cellSize, _cellSize);
 
                     g.setColor(Color.GRAY);
@@ -134,23 +150,7 @@ public class PlacementGridPanel extends JPanel {
                 }
             }
 
-            // bateaux déjà posés
-            for (Ship ship : _player.getShips()) {
-                if (!ship.isPlaced()) continue;
-
-                Coords start = ship.getCoords();
-                Orientation ori = ship.getOrientation();
-
-                g.setColor(Color.DARK_GRAY);
-
-                for (int i = 0; i < ship.getSize(); i++) {
-                    int px = start.getX() + (ori == Orientation.HORIZONTAL ? i : 0);
-                    int py = start.getY() + (ori == Orientation.VERTICAL ? i : 0);
-
-                    g.fillRect(px * _cellSize, py * _cellSize, _cellSize, _cellSize);
-                }
-            }
-
+            // 2) Prévisualisation du bateau sélectionné
             Ship selected = _placementController.getSelectedShip();
             if (selected != null && hoverPoint != null) {
                 int cx = hoverPoint.x / _cellSize;
@@ -158,9 +158,11 @@ public class PlacementGridPanel extends JPanel {
                 Orientation ori = _placementController.getOrientation();
 
                 boolean ok = _grid.canPlaceShip(selected, new Coords(cx, cy), ori);
+                Color previewColor = ok
+                        ? new Color(0, 255, 0, 120)
+                        : new Color(255, 0, 0, 120);
 
-                Color col = ok ? new Color(0, 255, 0, 120) : new Color(255, 0, 0, 120);
-                g.setColor(col);
+                g.setColor(previewColor);
 
                 for (int i = 0; i < selected.getSize(); i++) {
                     int px = cx + (ori == Orientation.HORIZONTAL ? i : 0);
@@ -172,5 +174,6 @@ public class PlacementGridPanel extends JPanel {
                 }
             }
         }
+
     }
 }

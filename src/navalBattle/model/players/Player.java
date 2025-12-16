@@ -106,6 +106,23 @@ public abstract class Player {
         }
     }
 
+    public void placeWeaponRandomly(Weapon weapon) {
+        // Fonction qui place un item sur l'île
+        Random rand = new Random();
+        boolean placed = false;
+        // on essaie tant que l'item n'est pas placé correctement
+        while (!placed) {
+            int x = rand.nextInt(4)+1; // random entre 1 et 5 (là où y'a l'île en gros)
+            int y = rand.nextInt(4)+1;
+            Coords c = new Coords(x, y);
+
+            // on utilise place ship pour vérif et placer
+            if (_grid.placeWeapon(c, weapon)) {
+                placed = true;
+            }
+        }
+    }
+
     public boolean placeTraps(Trap trap, Coords coords) {
         return _grid.placeTrap(trap, coords);
     }
