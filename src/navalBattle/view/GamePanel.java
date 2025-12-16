@@ -2,25 +2,26 @@ package navalBattle.view;
 
 import navalBattle.controller.GameController;
 import navalBattle.model.Game;
+import navalBattle.model.players.Player;
 import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
 import navalBattle.model.tray.TileState;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 
-public class GamePanel extends JPanel {
+public class GamePanel extends JPanel implements GridObserver, GameInfoObserver {
     private final GameController _controller;
     private JLabel _statusLabel;
 
-    // On stocke les références directes aux cellules graphiques
-    private JPanel[][] _humanCells;
-    private JPanel[][] _computerCells;
+    // g remplacer mes panel par des jbutton car c logique pour le coup
+    private JButton[][] _humanCells;
+    private JButton[][] _computerCells;
 
     private JPanel _humanGridPanel;
     private JPanel _computerGridPanel;
+
+    private Game _game;
 
     public GamePanel(GameController controller) {
         this._controller = controller;
@@ -40,66 +41,81 @@ public class GamePanel extends JPanel {
         add(center, BorderLayout.CENTER);
     }
 
-    // Appelé une seule fois au début de la partie (GameState -> PLAYING)
     public void initGrids(Game game) {
+        this._game = game;
         int size = game.getHumanPlayer().getGrid().getSize();
 
-        // Initialisation des tableaux de stockage
-        _humanCells = new JPanel[size][size];
-        _computerCells = new JPanel[size][size];
+        _humanCells = new JButton[size][size];
+        _computerCells = new JButton[size][size];
 
-        // Construction graphique unique
         buildGridPanel(_humanGridPanel, _humanCells, size, false);
         buildGridPanel(_computerGridPanel, _computerCells, size, true);
 
-        // Premier remplissage des couleurs
         refreshFullGrid(game.getHumanPlayer().getGrid(), _humanCells, false);
         refreshFullGrid(game.getComputerPlayer().getGrid(), _computerCells, true);
     }
 
-    // Construction de la grille (Layout + Listeners)
-    private void buildGridPanel(JPanel panel, JPanel[][] cellsArray, int size, boolean isEnemy) {
+    @Override
+    public void onGridCellChanged(Grid grid, Coords c) {
+        boolean isEnemy = (grid == _game.getComputerPlayer().getGrid());
+        updateSingleCell(grid, c, isEnemy);
+    }
+
+    @Override
+    public void onMessageChanged(String message) {
+        _statusLabel.setText(message);
+    }
+
+    @Override
+    public void onTurnChanged(Player currentPlayer) {
+        if(currentPlayer == _game.getHumanPlayer()) {
+            _statusLabel.setForeground(new Color(0, 100, 0));
+            _statusLabel.setText(_statusLabel.getText() + " (À VOUS)");
+        } else {
+            _statusLabel.setForeground(Color.RED);
+        }
+    }
+
+    private void buildGridPanel(JPanel panel, JButton[][] cellsArray, int size, boolean isEnemy) {
         panel.removeAll();
         panel.setLayout(new GridLayout(size, size));
 
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
-                JPanel cell = new JPanel();
-                cell.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+                JButton btn = new JButton();
 
-                // On ajoute le listener seulement si c'est l'ennemi
+                btn.setPreferredSize(new Dimension(30, 30));
+                btn.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+                btn.setOpaque(true);
+                btn.setFocusPainted(false);
+
                 if (isEnemy) {
                     final int cx = x; final int cy = y;
-                    cell.addMouseListener(new MouseAdapter() {
-                        @Override
-                        public void mousePressed(MouseEvent e) {
-                            _controller.gridClicked(cx, cy);
-                        }
-                    });
+                    btn.addActionListener(e -> _controller.gridClicked(cx, cy));
+
+                    btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+                } else {
+                    btn.setEnabled(false);
                 }
 
-                cellsArray[x][y] = cell; // On sauvegarde la référence !
-                panel.add(cell);
+                cellsArray[x][y] = btn;
+                panel.add(btn);
             }
         }
         panel.revalidate();
+        panel.repaint();
     }
 
-    // Mise à jour d'UNE SEULE case
-    public void updateSingleCell(Grid grid, Coords c, boolean isEnemy) {
-        JPanel[][] targetArray = isEnemy ? _computerCells : _humanCells;
-
-        // Sécurité
+    private void updateSingleCell(Grid grid, Coords c, boolean isEnemy) {
+        JButton[][] targetArray = isEnemy ? _computerCells : _humanCells;
         if (targetArray == null || c.getX() >= targetArray.length) return;
 
         TileState state = grid.getTile(c).getState();
-        // Pour l'ennemi, on cache les bateaux non touchés
         boolean hideShips = isEnemy && (state == TileState.SHIPPART);
-
         updateColor(targetArray[c.getX()][c.getY()], state, hideShips);
     }
 
-    private void refreshFullGrid(Grid grid, JPanel[][] cellsArray, boolean isEnemy) {
+    private void refreshFullGrid(Grid grid, JButton[][] cellsArray, boolean isEnemy) {
         for(int x=0; x<grid.getSize(); x++){
             for(int y=0; y<grid.getSize(); y++){
                 TileState state = grid.getTile(new Coords(x,y)).getState();
@@ -109,32 +125,34 @@ public class GamePanel extends JPanel {
         }
     }
 
-    private void updateColor(JPanel cell, TileState state, boolean hide) {
+    private void updateColor(JButton cell, TileState state, boolean hide) {
+        Color color;
+
         if(hide) {
-            cell.setBackground(new Color(173, 216, 230)); // Eau cachée
-            return;
+            color = new Color(173, 216, 230); // EAU
+        } else {
+            switch (state) {
+                case WATER -> color = new Color(173, 216, 230);
+                case SHIPPART -> color = Color.GRAY;
+                case MISS -> color = Color.WHITE;
+                case HIT -> color = Color.ORANGE;
+                case SUNK -> color = Color.RED;
+                case TRAP -> color = new Color(100, 0, 100);
+                case ISLAND -> color = new Color(34, 139, 34);
+                default -> color = Color.BLACK;
+                // faudra surement d'autre type dans l'énum plus tard
+            }
         }
 
-        switch (state) {
-            case WATER -> cell.setBackground(new Color(173, 216, 230));
-            case SHIPPART -> cell.setBackground(Color.GRAY);
-            case MISS -> cell.setBackground(Color.WHITE);
-            case HIT -> cell.setBackground(Color.ORANGE);
-            case SUNK -> cell.setBackground(Color.RED);
-            case TRAP -> cell.setBackground(new Color(100, 0, 100));
-            // ... autres cas île ...
-            default -> cell.setBackground(Color.BLACK);
+        cell.setBackground(color);
+
+        if (state == TileState.HIT || state == TileState.SUNK || state == TileState.MISS) {
+            cell.setEnabled(false);
         }
-        cell.repaint(); // On redessine juste ce petit carré
     }
 
-    public void updateMessage(String msg) {
-        _statusLabel.setText(msg);
-    }
-
-    // Révéler tout à la fin
     public void showAll(Game game) {
-        refreshFullGrid(game.getComputerPlayer().getGrid(), _computerCells, false); // false = ne plus cacher
+        refreshFullGrid(game.getComputerPlayer().getGrid(), _computerCells, false);
     }
 
     private JPanel wrap(JPanel p, String title) {
