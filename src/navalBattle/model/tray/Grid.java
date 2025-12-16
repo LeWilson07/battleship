@@ -164,7 +164,7 @@ public class Grid {
         }
     }
 
-    public boolean placeWeaponRandomly(Coords coords, Weapon weapon)
+    public boolean placeWeapon(Coords coords, Weapon weapon)
     {
         Tile tile = getTile(coords);
         if (tile.getState() == TileState.ISLAND) {

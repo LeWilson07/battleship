@@ -1,5 +1,7 @@
 package navalBattle.model;
 
+import navalBattle.model.objects.Bomb;
+import navalBattle.model.objects.Sonar;
 import navalBattle.model.players.ComputerPlayer;
 import navalBattle.model.players.HumanPlayer;
 import navalBattle.model.players.Player;
@@ -59,6 +61,13 @@ public class Game {
 
         this._human = new HumanPlayer(g1);
         this._computer = new ComputerPlayer(g2);
+
+        if (settings.isIslandMode()) {
+            for (int i=0; i<2; i++) {
+                _human.placeWeaponRandomly(new Bomb()); // pour l'instant c'est random on changera si y'a pas la flemme (défi impossible)
+                _human.placeWeaponRandomly(new Sonar());
+            }
+        }
 
         this._computer.placeShipsRandomly();
 
