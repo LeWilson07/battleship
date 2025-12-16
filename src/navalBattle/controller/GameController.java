@@ -13,6 +13,7 @@ public class GameController {
     public void validateSettings(GameSettings settings) {
         System.out.println("Configuration validée : Grid " + settings.getGridSize() + "x" + settings.getGridSize());
 
+
         // jcrois le nom il parle de lui même
         game.initializeGame(settings);
     }

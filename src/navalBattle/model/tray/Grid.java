@@ -19,6 +19,7 @@ public class Grid {
                 _tiles[i][j] = new Tile();
             }
         }
+        if (settings.isIslandMode()) { this.initIsland(); }
     }
 
     public Grid(int size) {
@@ -150,5 +151,27 @@ public class Grid {
         Tile tile = getTile(coords);
         tile.setShipPart(null);
         tile.setState(TileState.WATER);
+    }
+
+    public void initIsland()
+    {
+        for (int i=1; i<5; i++)
+        {
+            for (int j=1; j<5; j++)
+            {
+                _tiles[i][j].setState(TileState.ISLAND);
+            }
+        }
+    }
+
+    public boolean placeWeaponRandomly(Coords coords, Weapon weapon)
+    {
+        Tile tile = getTile(coords);
+        if (tile.getState() == TileState.ISLAND) {
+            tile.setState(TileState.ISLAND_ITEM);
+            tile.setWeapon(weapon);
+            return true;
+        }
+        return false;
     }
 }
