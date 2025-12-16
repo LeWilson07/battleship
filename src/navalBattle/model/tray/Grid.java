@@ -145,4 +145,10 @@ public class Grid {
         }
         return true;
     }
+
+    public void cleanShipPart(Coords coords) {
+        Tile tile = getTile(coords);
+        tile.setShipPart(null);
+        tile.setState(TileState.WATER);
+    }
 }
