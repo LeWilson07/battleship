@@ -77,6 +77,9 @@ public class PlacementGridPanel extends JPanel {
                 int x = e.getX() / _cellSize;
                 int y = e.getY() / _cellSize;
 
+                if (s.getCoords() != null) {
+                    _player.cleanShip(s,s.getOrientation());
+                }
                 boolean ok = _player.placeShipManual(s, new Coords(x, y), _placementController.getOrientation());
 
                 if (!ok) {

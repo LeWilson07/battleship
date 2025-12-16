@@ -87,6 +87,25 @@ public abstract class Player {
         return true;
     }
 
+    public void cleanShip(Ship ship, Orientation orientation)
+    {
+        Coords coordsTile = ship.getCoords();
+        int currentX = coordsTile.getX();
+        int currentY = coordsTile.getY();
+        for (int i=0; i<ship.getSize(); i++)
+        {
+            Coords partCoords = new Coords(currentX, currentY);
+
+            _grid.cleanShipPart(partCoords);
+
+            if (orientation == Orientation.HORIZONTAL) {
+                currentX++;
+            } else {
+                currentY++;
+            }
+        }
+    }
+
     public boolean placeTraps(Trap trap, Coords coords) {
         return _grid.placeTrap(trap, coords);
     }
