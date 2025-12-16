@@ -148,7 +148,6 @@ public class PlacementGridPanel extends JPanel {
                 }
             }
 
-            // prévisualisation
             Ship selected = _placementController.getSelectedShip();
             if (selected != null && hoverPoint != null) {
                 int cx = hoverPoint.x / _cellSize;

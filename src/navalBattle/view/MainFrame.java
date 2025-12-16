@@ -16,8 +16,6 @@ public class MainFrame extends JFrame implements GameStateObserver {
     private final JPanel _mainContainer;
     private final ConfigPanel _configPanel;
     private final GamePanel _gamePanel;
-
-    // Panel de placement dynamique
     private PlacementGridPanel _placementPanel;
     private ShipPlacementController _shipPlacementController;
 

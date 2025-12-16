@@ -60,7 +60,7 @@ public class Game {
         this._human = new HumanPlayer(g1);
         this._computer = new ComputerPlayer(g2);
 
-        this._computer.placeShipsRandomly(); // L'IA place ses bateaux tout de suite
+        this._computer.placeShipsRandomly();
 
         this._currentPlayer = this._human;
         this._isGameOver = false;
@@ -69,7 +69,6 @@ public class Game {
         setState(GameState.PLACEMENT);
     }
 
-    // Si tu veux lancer une partie rapide sans placement manuel (mode debug)
     public void initializeRandomGame(GameSettings settings) {
         Grid g1 = new Grid(settings);
         Grid g2 = new Grid(settings);
@@ -93,11 +92,9 @@ public class Game {
     public void processHumanAttack(Coords coords) {
         if (_state != GameState.PLAYING || _isGameOver || _currentPlayer != _human) return;
 
-        // On vérifie le tir
         boolean alreadyHit = !_computer.getGrid().receiveShot(coords, _human.getCurrentWeapon());
         if(alreadyHit) return;
 
-        // 1. On notifie que la grille a changé (juste la case)
         fireGridCellChanged(_computer.getGrid(), coords);
 
         if (_computer.hasLost()) {
@@ -108,7 +105,7 @@ public class Game {
         } else {
             fireMessageChanged("Tir effectué. L'IA réfléchit...");
             this._currentPlayer = _computer;
-            fireTurnChanged(); // On notifie le changement de tour
+            fireTurnChanged();
             startComputerTurn();
         }
     }
@@ -124,7 +121,6 @@ public class Game {
 
             _human.getGrid().receiveShot(target, cp.getCurrentWeapon());
 
-            // Retour sur le thread graphique pour les notifications
             SwingUtilities.invokeLater(() -> {
                 fireGridCellChanged(_human.getGrid(), target);
 
