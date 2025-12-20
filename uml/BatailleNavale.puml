@@ -8,57 +8,70 @@ package model
 class Game {
         - _statusMessage : String
         - _isGameOver : boolean
+        - _isIslandMode : boolean
 
         + <<create>> Game()
-        + addObserver(o : GameObserver)
+        + addStateObserver(o : GameStateObserver)
+        + addGridObserver(o : GridObserver)
+        + addInfoObserver(o : GameInfoObserver)
 
         - fireGameStateChanged()
         - fireTurnChanged()
         - fireGridCellChanged(grid : Grid, c : Coords)
         - fireMessageChanged(msg : String)
+        - fireArsenalChanged()
         - fireGameOver(humanWon : boolean)
 
         + initializeGame(settings: GameSettings)
+        + finishPlacement(settings: GameSettings)
+        + finishItemPlacement()
+        + resetGame()
         + processHumanAttack(coords : Coords)
         - startComputerTurn()
+        - generateFleet(settings: GameSettings) : List<Ship>
 
         + getStatusMessage() : String
         + getComputerPlayer() : Player
         + getHumanPlayer() : Player
         + getState() : GameState
-        + setState(newState : GameState)
     }
 
     enum GameState {
         CONFIGURATION
         PLACEMENT
+        PLACEMENT_ITEMS
         PLAYING
         GAME_OVER
     }
 
     class GameSettings {
-        - _gridSize : Integer
-        - _isIslandMode : Boolean
+        - gridSize : Integer
+        - isIslandMode : Boolean
+        - shipConfig : Map<ShipType, Integer>
+        + <<create>> GameSettings(size: int, island: boolean, config: Map)
         + getGridSize(): Integer
         + isIslandMode(): Boolean
         + getShipConfig(): Map
-        + getCountForShip(type: ShipType) : Integer
+        + {static} checkConfigurationRules(size: int, config: Map) : String
     }
 
     package players {
         abstract class Player {
             - _tornadoTurnsLeft : Integer
             + <<create>> Player(grid : Grid)
-            - initializeShip()
             + placeShipsRandomly()
-            + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation)
-            + placeTraps() : Boolean
+            + placeShipManual(ship: Ship, coords: Coords, orientation: Orientation) : Boolean
+            + placeWeaponRandomly(weapon: Weapon)
+            + cleanShip(ship: Ship, orientation: Orientation)
+            + clearArsenal()
+            + addToArsenal(newWeapon : Weapon)
             + hasLost() : Boolean
+            + hasOperationalSubmarine() : Boolean
             + getGrid() : Grid
-            + getShips() : List<Ships>
-            + getCurrentWeapons() : Weapon
+            + getShips() : List<Ship>
+            + getArsenal() : List<Weapon>
+            + getCurrentWeapon() : Weapon
             + setCurrentWeapon(newWeapon : Weapon)
-            + getTornadoTurnsLeft() : Integer
         }
         class HumanPlayer extends Player {
             + <<create>> HumanPlayer(grid : Grid)
@@ -75,12 +88,14 @@ class Game {
             + <<create>> Grid(settings: GameSettings)
             + getSize(): Integer
             + getTile(coords: Coords) : Tile
-            + isValidCoords(coords : Coords) : Boolean
-            + receiveShot(coords : Coords, weapon : Weapons) : boolean
+            + isInside(coords : Coords) : Boolean
+            + clear()
+            + receiveShot(coords : Coords, weapon : Weapon) : List<Coords>
             + placeShipPart(shipPart: ShipPart, coords: Coords)
             + placeShip(ship : Ship,start : Coords, orientation : Orientation)
+            + placeWeapon(coords: Coords, weapon: Weapon) : Boolean
             + canPlaceShip(ship : Ship,start : Coords, orientation : Orientation) : Boolean
-            + placeTrap(trap: Trap, coords: Coords)
+            + placeTrap(trap: Trap, coords: Coords) : Boolean
             + deployableBoat(coords: Coords, orientation: Orientation, shipSize: Integer): Boolean
         }
 
@@ -92,7 +107,6 @@ class Game {
             + getCoords() : Integer[*]
             + getX() : Integer
             + getY() : Integer
-            + setCoords( coords: Integer[*] )
             + toString() : String
         }
 
@@ -102,6 +116,8 @@ class Game {
             + getState() : TileState
             + getShipPart() : ShipPart
             + setShipPart(shipPart: ShipPart)
+            + getWeapon() : Weapon
+            + setWeapon(weapon: Weapon)
             + getTrap() : Trap
             + setTrap(trap: Trap)
         }
@@ -130,67 +146,70 @@ class Game {
             DESTROYER
             SUBMARINE
             TORPEDO_BOAT
+            - size : Integer
+            - displayName : String
+            + getSize() : Integer
+            + getDisplayName() : String
         }
         class ShipFactory {
             + {static} createShip(type: ShipType) : Ship
         }
         abstract class Ship {
             - size : Integer
-            - health : Integer
-            + <<create>> Ship(size: int)
+            - placed : Boolean
+            + <<create>> Ship(type: ShipType)
             + getSize() : Integer
+            + getType() : ShipType
+            + isPlaced() : Boolean
+            + setPlaced(b : Boolean)
             + isSunk() : Boolean
             + registerHit()
             + getParts() : List<ShipPart>
+            + getCoords() : Coords
+            + setCoords(c : Coords)
+            + getOrientation() : Orientation
+            + setOrientation(o : Orientation)
         }
         class ShipPart {
             + <<create>> ShipPart(parent: Ship)
             + getParentShip() : Ship
         }
-        class AircraftCarrier extends Ship {
-             + <<create>> AircraftCarrier()
-        }
-        class Cruiser extends Ship {
-             + <<create>> Cruiser()
-        }
-        class Destroyer extends Ship {
-             + <<create>> Destroyer()
-        }
-        class Submarine extends Ship {
-             + <<create>> Submarine()
-        }
-        class TorpedoBoat extends Ship {
-             + <<create>> TorpedoBoat()
-        }
     }
 
     package objects {
+        enum WeaponType {
+            MISSILE
+            BOMB
+            SONAR
+            + getName() : String
+        }
+
         abstract class Weapon {
-            + <<create>> Weapon()
-            + use(grid : Grid, coords : Coords  )
+            - _ammo : Integer
+            + <<create>> Weapon(type: WeaponType, defaultAmmo: int)
+            + getType() : WeaponType
+            + getName() : String
+            + getAmmo() : Integer
+            + setAmmo(ammo : Integer)
+            + hasAmmo() : Boolean
+            + decrementAmmo()
+            + requiresSubmarine() : Boolean
+            + getLastFeedback() : String
         }
         class BasicMissile extends Weapon{
-        +<<create>>Bomb()
-            + use(grid : Grid, coords : Coords  )
-
+            + <<create>> BasicMissile()
         }
 
         class Bomb extends Weapon {
             + <<create>> Bomb()
-            + use(grid : Grid, coords : Coords  )
         }
         class Sonar extends Weapon {
             + <<create>> Sonar()
-            + use(grid : Grid, coords : Coords  )
         }
 
         abstract class Trap  {
             + <<create>> Trap()
             + onHit(game: Game, attacker: Player, owner: Player, coords: Coords)
-        }
-        class BlackHole extends Trap {
-           + <<create>> BlackHole()
-           + onHit(game: Game, attacker: Player, owner: Player, coords: Coords)
         }
         class Tornado extends Trap {
             + <<create>> Tornado()
@@ -201,37 +220,46 @@ class Game {
 }
 
 package view {
-    interface GameObserver {
+    interface GameStateObserver {
         + onGameStateChanged(newState: GameState)
-        + onTurnChanged(currentPlayer: Player)
+        + onGameOver(winner: boolean)
+    }
+    interface GridObserver {
         + onGridCellChanged(grid: Grid, coords: Coords)
+    }
+    interface GameInfoObserver {
+        + onTurnChanged(currentPlayer: Player)
         + onMessageChanged(newMessage: String)
-        + onGameOver(winner: Player)
+        + onArsenalChanged(player: Player)
     }
 
-    class MainFrame extends JFrame implements GameObserver {
+    class MainFrame extends JFrame implements GameStateObserver {
         + <<create>> MainFrame(game : Game, controller : GameController)
         + onGameStateChanged(newState: GameState)
-        + onTurnChanged(currentPlayer: Player)
-        + onGridCellChanged(grid: Grid, coords: Coords)
-        + onMessageChanged(newMessage: String)
         + onGameOver(humanWon: boolean)
     }
 
     class ConfigPanel {
-        + updateFromSettings(settings: GameSettings)
+        + <<create>> ConfigPanel(controller: GameController)
+        - validateConfiguration()
     }
 
-
-
-    class GamePanel {
+    class GamePanel implements GridObserver, GameInfoObserver {
+        + <<create>> GamePanel(controller: GameController)
         + initGrids(game: Game)
         + updateSingleCell(grid: Grid, coords: Coords, isEnemy: boolean)
-        + updateMessage(msg: String)
+        + updateWeaponsPanel(player: Player)
+        + showRestartButton()
         + showAll(game: Game)
-        }
-    class EndPanel{
+        + onGridCellChanged(grid: Grid, coords: Coords)
+        + onTurnChanged(currentPlayer: Player)
+        + onMessageChanged(newMessage: String)
+        + onArsenalChanged(player: Player)
+    }
 
+    class PlacementGridPanel {
+         + <<create>> PlacementGridPanel(player: Player, sCtrl: ShipPlacementController, gCtrl: GameController)
+         + enableItemPlacement(controller: ItemPlacementController)
     }
 
     class JPanel{}
@@ -244,61 +272,94 @@ package view {
 
 package controller {
     class GameController {
-        + <<create>> GameController(view: MainFrame)
-        + startNewGame(settings: GameSettings)
-        + onGridClick(coords: Coords)
+        - _settings : GameSettings
+        + <<create>> GameController(game: Game)
+        + attemptToStartGame(size: int, isIsland: boolean, counts: Map) : String
+        + getSettings() : GameSettings
+        + gridClicked(x: int, y: int)
         + onWeaponSelect(weapon: Weapon)
-        + onPlacementClick(coords: Coords, orientation: Orientation, type: ShipType)
+        + finishPlacement()
+        + finishItemPlacement()
+        + restart()
+    }
+
+    class ShipPlacementController {
+        - _selectedShip : Ship
+        - _orientation : Orientation
+        + selectShip(ship: Ship)
+        + toggleOrientation()
+        + getSelectedShip() : Ship
+        + getOrientation() : Orientation
+        + clearSelection()
+    }
+
+    class ItemPlacementController {
+        - _selectedItem : Weapon
+        - _placedItemTypes : Set<WeaponType>
+        + selectItem(weapon: Weapon)
+        + getSelectedItem() : Weapon
+        + canPlace() : Boolean
+        + consume()
+        + isFinished() : Boolean
+        + isTypePlaced(type: WeaponType) : Boolean
     }
 }
 
-Game "x" *--> "1\n-_player1" Player : contient\t >
-Game "1" *--> "1_\n-_player2" Player : contient\t >
+Game "x" *--> "1\n-_human" Player : contient\t >
+Game "1" *--> "1_\n-_computer" Player : contient\t >
 Game "1" o--> "1\n-_currentPlayer" Player : joué par\t >
-Game "1" o--> "*\n-_observers" GameObserver : observe\t >
+Game "1" o--> "*\n-_stateObservers" GameStateObserver : observe\t >
+Game "1" o--> "*\n-_gridObservers" GridObserver : observe\t >
+Game "1" o--> "*\n-_infoObservers" GameInfoObserver : observe\t >
 Game "1" o--> "1\n-_state" GameState : a pour état \t >
 
 
 Player "1" *--> "1\n-_grid" Grid : joue sur\t >
 Player "1" *--> "*\n-_ships" Ship : possède dans sa flotte\t >
-Player "1" *--> "*\n-_weapons" Weapon : est armées\t >
-Player "1" *--> "1\n-_currentWeapons" Weapon : est actuellement armé\t >
+Player "1" *--> "*\n-_arsenal" Weapon : est armées\t >
+Player "1" *--> "1\n-_currentWeapon" Weapon : est actuellement armé\t >
 Player "1" *--> "*\n-_traps" Trap : possède\t >
 
 Grid "1" *--> "*\n-_cases" Tile : contient\t >
 Tile "1" o--> "0..1\n-_shipPart" ShipPart : contient\t >
 Tile "1" o--> "0..1\n-_state" TileState : contient\t >
 Tile "1" o--> "0..1\n-_trap" Trap : contient\t >
+Tile "1" o--> "0..1\n-_weapon" Weapon : contient (loot)\t >
+
 ShipPart "1" o--> "1\n-_parentShip" Ship : provient de\t >
-Ship "1" o--> "*\n-_parts" Ship : se décompose\t >
+Ship "1" o--> "*\n-_parts" ShipPart : se décompose\t >
+Ship "1" o--> "1\n-_type" ShipType : est de type\t >
 
 
-
-GameSettings *--> "*\n-_shipCounts" ShipType : sauvegarde\t >
+GameSettings *--> "*\n-_shipConfig" ShipType : sauvegarde\t >
 GameController "1" o--> "1\n-_game" Game : interagit\t >
-GameController "1" --o "1" MainFrame : "référence"
+GameController "1" o--> "1\n-_settings" GameSettings : stocke\t >
 
-MainFrame "1" *--> "1\-_configPanel" ConfigPanel: \t >
+MainFrame "1" *--> "1\n-_configPanel" ConfigPanel: \t >
 MainFrame "1" *--> "1\n-_gamePanel" GamePanel: \t >
+MainFrame "1" *--> "0..1\n-_placementPanel" PlacementGridPanel: \t >
+MainFrame "1" *--> "0..1\n-_shipPlacementController" ShipPlacementController: \t >
+
 MainFrame "1"*--> "1\n-_cardLayout" CardLayout: \t >
 MainFrame "1" *--> "1\n mainContainer" JPanel : \t >
 
-ConfigPanel "1" *--> "1\n" GameController : \t >
+ConfigPanel "1" *--> "1\n_controller" GameController : \t >
 ConfigPanel  "1" *--> "1\n" JSpinner : \t >
 ConfigPanel  "1" *--> "1\n" JCheckBox : \t >
 ConfigPanel  "1" *--> "*\n" JSpinner : \t >
 
-GamePanel "1" *--> "1\n" GameController : \t >
+GamePanel "1" *--> "1\n_controller" GameController : \t >
 GamePanel "1" *--> "1\n" JPanel : \t >
 GamePanel "1" *--> "1\n" JPanel : \t >
 GamePanel "1" *--> "1\n" JLabel: \t >
 GamePanel "1" *--> "*\n" JPanel: \t >
 GamePanel "1" *--> "*\n" JPanel: \t>
 
+PlacementGridPanel "1" *--> "1\n_placementController" ShipPlacementController : \t >
+PlacementGridPanel "1" *--> "1\n_gameController" GameController : \t >
+PlacementGridPanel "1" *--> "0..1\n_itemController" ItemPlacementController : \t >
 
 
-
-Game o..> GameObserver : "use"
 MainFrame ..> Game : "use"
 
 ShipFactory ..> Ship : "use"
@@ -308,6 +369,7 @@ Player ..> ShipFactory : "use"
 Weapon ..> Game : "use"
 Weapon ..> Player : "use"
 Weapon ..> Coords : "use"
+Weapon "1" o--> "1\n_type" WeaponType : type\t >
 
 Trap ..> Game : "use"
 Trap ..> Player : "use"
