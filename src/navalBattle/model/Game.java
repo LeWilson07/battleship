@@ -7,6 +7,7 @@ import navalBattle.model.players.HumanPlayer;
 import navalBattle.model.players.Player;
 import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
+import navalBattle.model.tray.TileState;
 import navalBattle.view.GameInfoObserver;
 import navalBattle.view.GameStateObserver;
 import navalBattle.view.GridObserver;
@@ -111,6 +112,10 @@ public class Game {
     public void processHumanAttack(Coords coords) {
         if (_state != GameState.PLAYING || _isGameOver || _currentPlayer != _human) return;
 
+        if (_computer.getGrid().getTile(coords).getState() == TileState.ISLAND_ITEM)  {
+            _human.setWeapon(_computer.getGrid().getTile(coords).getWeapon());
+            _computer.getGrid().getTile(coords).setWeapon(null);
+        }
         boolean alreadyHit = !_computer.getGrid().receiveShot(coords, _human.getCurrentWeapon());
         if(alreadyHit) return;
 
