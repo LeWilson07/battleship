@@ -42,9 +42,11 @@ public class BasicMissile extends Weapon {
         }
 
         // cas Île (pas implémenté encore)
-        else if (current == TileState.ISLAND) {
-            // pour l'instant on considère ça comme un un raté
-            tile.setState(TileState.MISS);
+        else if (current == TileState.ISLAND || current == TileState.ISLAND_SEARCHED_EMPTY){
+            tile.setState(TileState.ISLAND_SEARCHED_EMPTY);
+        }
+        else if (current == TileState.ISLAND_ITEM || current == TileState.ISLAND_SEARCHED_ITEM) {
+            tile.setState(TileState.ISLAND_SEARCHED_ITEM);
         }
     }
 

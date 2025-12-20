@@ -16,6 +16,7 @@ public abstract class Player {
     protected Grid _grid;
     protected List<Ship> _ships;
     protected List<Trap> _traps;
+    private List<Weapon> _weapons;
     protected Weapon _currentWeapon;
     protected int _tornadoTurnsLeft;
 
@@ -23,6 +24,7 @@ public abstract class Player {
         this._grid = grid;
         this._ships = new ArrayList<>();
         this._traps = new ArrayList<>();
+        this._weapons = new ArrayList<>();
         this._currentWeapon = new BasicMissile();
         this._tornadoTurnsLeft = 0;
         initializeShips();
@@ -139,6 +141,8 @@ public abstract class Player {
     public List<Ship> getShips() {
         return _ships;
     }
+
+    public void setWeapon(Weapon weapon) { _weapons.add(weapon); System.out.println("AAAAAAAAAAAAAAAAA"); }
 
     public Weapon getCurrentWeapon() {
         return _currentWeapon;

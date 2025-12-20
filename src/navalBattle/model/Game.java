@@ -7,6 +7,7 @@ import navalBattle.model.players.HumanPlayer;
 import navalBattle.model.players.Player;
 import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
+import navalBattle.model.tray.TileState;
 import navalBattle.view.GameInfoObserver;
 import navalBattle.view.GameStateObserver;
 import navalBattle.view.GridObserver;
@@ -63,10 +64,8 @@ public class Game {
         this._computer = new ComputerPlayer(g2);
 
         if (settings.isIslandMode()) {
-            for (int i=0; i<2; i++) {
-                _human.placeWeaponRandomly(new Bomb()); // pour l'instant c'est random on changera si y'a pas la flemme (défi impossible)
-                _human.placeWeaponRandomly(new Sonar());
-            }
+            _computer.placeWeaponRandomly(new Bomb());
+            _computer.placeWeaponRandomly(new Sonar());
         }
 
         this._computer.placeShipsRandomly();
@@ -92,15 +91,31 @@ public class Game {
         setState(GameState.PLAYING);
     }
 
-    public void finishPlacement() {
+    public void finishPlacement(GameSettings settings) {
+        if (settings.isIslandMode()) {
+            fireMessageChanged("Placez la bombe et le sonar sur les îles.");
+            setState(GameState.PLACEMENT_ITEMS);
+        } else {
+            fireMessageChanged("Placement terminé ! À vous de tirer.");
+            this._currentPlayer = this._human;
+            setState(GameState.PLAYING);
+        }
+    }
+
+    public void finishItemPlacement() {
         fireMessageChanged("Placement terminé ! À vous de tirer.");
         this._currentPlayer = this._human;
         setState(GameState.PLAYING);
     }
 
+
     public void processHumanAttack(Coords coords) {
         if (_state != GameState.PLAYING || _isGameOver || _currentPlayer != _human) return;
 
+        if (_computer.getGrid().getTile(coords).getState() == TileState.ISLAND_ITEM)  {
+            _human.setWeapon(_computer.getGrid().getTile(coords).getWeapon());
+            _computer.getGrid().getTile(coords).setWeapon(null);
+        }
         boolean alreadyHit = !_computer.getGrid().receiveShot(coords, _human.getCurrentWeapon());
         if(alreadyHit) return;
 

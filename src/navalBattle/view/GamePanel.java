@@ -139,7 +139,7 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
                 case SUNK -> color = Color.RED;
                 case TRAP -> color = new Color(100, 0, 100);
                 case ISLAND -> color = new Color(34, 139, 34);
-                case ISLAND_SEARCHED_EMPTY -> color = Color.BLACK;
+                case ISLAND_SEARCHED_EMPTY -> color = new Color(139,69,19);
                 case ISLAND_SEARCHED_ITEM -> color = Color.YELLOW;
                 default -> color = Color.BLACK;
                 // faudra surement d'autre type dans l'énum plus tard
