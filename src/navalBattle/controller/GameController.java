@@ -6,17 +6,20 @@ import navalBattle.model.tray.Coords;
 
 public class GameController {
     private final Game game;
+    private GameSettings _settings;
     public GameController(Game game) {
         this.game = game;
     }
 
     public void validateSettings(GameSettings settings) {
         System.out.println("Configuration validée : Grid " + settings.getGridSize() + "x" + settings.getGridSize());
-
+        _settings = settings;
 
         // jcrois le nom il parle de lui même
         game.initializeGame(settings);
     }
+
+    public GameSettings getSettings() { return _settings; }
 
     public void gridClicked(int x, int y) {
         // sah c'est juste du debug en détente
@@ -27,7 +30,10 @@ public class GameController {
     }
 
     public void finishPlacement() {
-        game.finishPlacement();
+        game.finishPlacement(_settings);
     }
 
+    public void finishItemPlacement() {
+        game.finishItemPlacement();
+    }
 }
