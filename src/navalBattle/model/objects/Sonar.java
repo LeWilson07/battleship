@@ -10,7 +10,7 @@ import java.util.List;
 public class Sonar extends Weapon {
 
     public Sonar() {
-        super("Sonar", 1);
+        super(WeaponType.SONAR, 1);
     }
 
     @Override

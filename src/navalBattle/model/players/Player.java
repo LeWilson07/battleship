@@ -24,10 +24,9 @@ public abstract class Player {
         this._arsenal = new ArrayList<>();
 
         _arsenal.add(new BasicMissile());
-        _arsenal.add(new Bomb());
-        _arsenal.add(new Sonar());
 
         _currentWeapon = _arsenal.get(0);
+
     }
 
     private void initializeShips() {
@@ -160,12 +159,49 @@ public abstract class Player {
         return false;
     }
 
+    public void clearArsenal() {
+        if (_arsenal != null) {
+            _arsenal.clear();
+        } else {
+            _arsenal = new ArrayList<>();
+        }
+    }
+
+    public void addToArsenal(Weapon newWeapon) {
+        if (_arsenal == null) _arsenal = new ArrayList<>();
+
+        for (Weapon w : _arsenal) {
+            if (w.getType() == newWeapon.getType()) {
+                w.setAmmo(w.getAmmo() + 1);
+                return;
+            }
+        }
+        _arsenal.add(newWeapon);
+
+    }
+
+    public void placeWeaponRandomly(Weapon weapon) {
+        // Fonction qui place un item sur l'île
+        Random rand = new Random();
+        boolean placed = false;
+        // on essaie tant que l'item n'est pas placé correctement
+        while (!placed) {
+            int x = rand.nextInt(4)+1; // random entre 1 et 5 (là où y'a l'île en gros)
+            int y = rand.nextInt(4)+1;
+            Coords c = new Coords(x, y);
+
+            // on utilise place ship pour vérif et placer
+            if (_grid.placeWeapon(c, weapon)) {
+                placed = true;
+            }
+        }
+    }
+
     public boolean placeTraps(Trap trap, Coords coords) {
         return _grid.placeTrap(trap, coords);
     }
 
     public boolean hasLost() {
-        // retourne vrai si tous les bateaux sont coulés
         return _ships.stream().allMatch(Ship::isSunk);
     }
 
@@ -181,6 +217,7 @@ public abstract class Player {
         this._ships = ships;
     }
     public List<Weapon> getArsenal() { return _arsenal; }
+    public void setWeapon(Weapon weapon) { _arsenal.add(weapon); System.out.println("AAAAAAAAAAAAAAAAA"); }
 
     public Weapon getCurrentWeapon() {
         return _currentWeapon;

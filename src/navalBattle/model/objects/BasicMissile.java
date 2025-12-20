@@ -8,7 +8,7 @@ import java.util.List;
 public class BasicMissile extends Weapon {
 
     public BasicMissile() {
-        super("Missile Simple", -1);
+        super(WeaponType.MISSILE, -1);
     }
 
     @Override
@@ -19,6 +19,7 @@ public class BasicMissile extends Weapon {
             applyHit(grid, coords, impacted);
 
             impacted.add(coords);
+
         }
         return impacted;
     }

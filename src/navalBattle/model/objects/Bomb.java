@@ -8,7 +8,7 @@ import java.util.List;
 public class Bomb extends Weapon {
 
     public Bomb() {
-        super("Bombe", 1);
+        super(WeaponType.BOMB, 1);
     }
 
     @Override

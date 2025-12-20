@@ -8,7 +8,6 @@ import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
 import navalBattle.model.tray.TileState;
 
-
 import javax.swing.*;
 import java.awt.*;
 
@@ -43,7 +42,6 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
         center.add(wrap(_computerGridPanel, "Zone Ennemie"));
         add(center, BorderLayout.CENTER);
 
-
         _arsenalPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
         _arsenalPanel.setBorder(BorderFactory.createTitledBorder("Arsenal"));
         add(_arsenalPanel, BorderLayout.SOUTH);
@@ -62,30 +60,49 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
         refreshFullGrid(game.getHumanPlayer().getGrid(), _humanCells, false);
         refreshFullGrid(game.getComputerPlayer().getGrid(), _computerCells, true);
 
-
-        initArsenal();
+        // On utilise la méthode unique dès le début
+        updateWeaponsPanel(game.getHumanPlayer());
     }
 
-    private void initArsenal() {
+    private void updateWeaponsPanel(Player player) {
         _arsenalPanel.removeAll();
 
-        Player human = _game.getHumanPlayer();
+        if (player != null && player.getArsenal() != null) {
+            for (Weapon w : player.getArsenal()) {
 
-        if (human != null && human.getArsenal() != null) {
-            for (Weapon w : human.getArsenal()) {
-                JButton btn = new JButton(getWeaponLabel(w));
+                // Gestion du Label (Infini ou Nombre)
+                String label = w.getName() + " (" + (w.getAmmo() == -1 ? "Infini" : w.getAmmo()) + ")";
+                JButton btn = new JButton(label);
 
-                if (!w.getClass().getSimpleName().contains("Basic")) {
-                    btn.setBackground(new Color(230, 230, 250)); 
+                // estion des Couleurs (Priorité à la sélection)
+                if (w == player.getCurrentWeapon()) {
+                    // Arme sélectionnée : Vert vif + Bordure épaisse
+                    btn.setBackground(new Color(144, 238, 144));
+                    btn.setBorder(BorderFactory.createLineBorder(new Color(0, 100, 0), 2));
+                    btn.setFont(btn.getFont().deriveFont(Font.BOLD));
+                }
+                else if (!w.getClass().getSimpleName().contains("Basic")) {
+                    // Armes spéciales non sélectionnées : Violet clair
+                    btn.setBackground(new Color(230, 230, 250));
+                    btn.setBorder(UIManager.getBorder("Button.border")); // Bordure normale
+                }
+                else {
+                    // Missile de base non sélectionné
+                    btn.setBackground(UIManager.getColor("Button.background"));
+                    btn.setBorder(UIManager.getBorder("Button.border"));
                 }
 
+                // Action
                 btn.addActionListener(e -> {
                     if (w.hasAmmo()) {
                         _controller.onWeaponSelect(w);
+                        // On force le rafraîchissement immédiat pour voir la sélection verte
+                        updateWeaponsPanel(player);
                     } else {
                         Toolkit.getDefaultToolkit().beep();
                     }
                 });
+
                 _arsenalPanel.add(btn);
             }
         }
@@ -93,9 +110,50 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
         _arsenalPanel.repaint();
     }
 
-    private String getWeaponLabel(Weapon w) {
-        String ammoStr = (w.getAmmo() == -1) ? "Infini" : String.valueOf(w.getAmmo());
-        return w.getName() + " (" + ammoStr + ")";
+    @Override
+    public void onArsenalChanged(Player player) {
+        // Appelé quand on loot ou qu'on tire
+        updateWeaponsPanel(player);
+    }
+
+    @Override
+    public void onTurnChanged(Player currentPlayer) {
+        if(currentPlayer == _game.getHumanPlayer()) {
+            _statusLabel.setForeground(new Color(0, 100, 0));
+            _statusLabel.setText(_statusLabel.getText() + " (À VOUS)");
+
+            // Appelé au début du tour
+            updateWeaponsPanel(currentPlayer);
+        } else {
+            _statusLabel.setForeground(Color.RED);
+        }
+    }
+
+
+    public void showRestartButton() {
+        // On enlève le panneau des armes (BorderLayout.SOUTH)
+        if (_arsenalPanel != null) {
+            remove(_arsenalPanel);
+        }
+
+        // On crée un gros bouton bien visible
+        JButton restartBtn = new JButton("RECOMMENCER UNE PARTIE");
+        restartBtn.setFont(new Font("SansSerif", Font.BOLD, 20));
+        restartBtn.setBackground(new Color(50, 205, 50)); // Vert Lime
+        restartBtn.setForeground(Color.WHITE);
+        restartBtn.setFocusPainted(false);
+        restartBtn.setPreferredSize(new Dimension(200, 60));
+
+        restartBtn.addActionListener(e -> {
+            // On remet l'arsenal pour la prochaine fois (important sinon tu comprends pas pk ça marche pas pendant 30min genre!)
+            remove(restartBtn);
+            add(_arsenalPanel, BorderLayout.SOUTH);
+            _controller.restart();
+        });
+
+        add(restartBtn, BorderLayout.SOUTH);
+        revalidate();
+        repaint();
     }
 
     @Override
@@ -108,20 +166,6 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
     public void onMessageChanged(String message) {
         _statusLabel.setText(message);
     }
-
-    @Override
-    public void onTurnChanged(Player currentPlayer) {
-        if(currentPlayer == _game.getHumanPlayer()) {
-            _statusLabel.setForeground(new Color(0, 100, 0));
-            _statusLabel.setText(_statusLabel.getText() + " (À VOUS)");
-
-
-            initArsenal();
-        } else {
-            _statusLabel.setForeground(Color.RED);
-        }
-    }
-
 
     private void buildGridPanel(JPanel panel, JButton[][] cellsArray, int size, boolean isEnemy) {
         panel.removeAll();
@@ -184,7 +228,11 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
                 case TRAP -> color = new Color(100, 0, 100);
                 case ISLAND -> color = new Color(34, 139, 34);
                 case ISLAND_ITEM -> color = new Color(34, 139, 34);
-                case ISLAND_SEARCHED_ITEM -> color = Color.YELLOW;
+
+                // Ici tes couleurs pour le feedback visuel du trésor
+                case ISLAND_SEARCHED_EMPTY -> color = new Color(139,69,19);
+                case ISLAND_SEARCHED_ITEM -> color = Color.YELLOW; // Trésor trouvé !
+
                 default -> color = Color.BLACK;
             }
         }

@@ -99,10 +99,14 @@ public class MainFrame extends JFrame implements GameStateObserver {
         }
     }
 
+
     @Override
     public void onGameOver(boolean playerWon) {
         _gamePanel.showAll(_game);
+
         String msg = playerWon ? "BRAVO ! VOUS AVEZ GAGNÉ !" : "PERDU... L'IA A GAGNÉ.";
         JOptionPane.showMessageDialog(this, msg);
+
+        _gamePanel.showRestartButton();
     }
 }

@@ -1,12 +1,16 @@
 package navalBattle.view;
 
+import navalBattle.controller.ItemPlacementController;
 import navalBattle.controller.ShipPlacementController;
 import navalBattle.controller.GameController;
+import navalBattle.model.objects.Bomb;
+import navalBattle.model.objects.Sonar;
 import navalBattle.model.players.Player;
 import navalBattle.model.ships.Orientation;
 import navalBattle.model.ships.Ship;
 import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
+import navalBattle.model.tray.TileState;
 
 import javax.swing.*;
 import java.awt.*;
@@ -17,9 +21,12 @@ public class PlacementGridPanel extends JPanel {
     private final Grid _grid;
     private final ShipPlacementController _placementController;
     private final GameController _gameController;
+    private ItemPlacementController _itemController;
+    private boolean _placingItems = false;
+    private JPanel _itemButtonPanel;
 
     private int _cellSize;
-    private Point hoverPoint = null;
+    private Point _hoverPoint = null;
 
     public PlacementGridPanel(Player player, ShipPlacementController placementController, GameController gameController) {
         this._player = player;
@@ -45,18 +52,50 @@ public class PlacementGridPanel extends JPanel {
                         JOptionPane.WARNING_MESSAGE);
                 return;
             }
+            if (_gameController.getSettings().isIslandMode()) {
+                enableItemPlacement(new ItemPlacementController());
+                return;
+            }
 
             _gameController.finishPlacement();
         });
 
         add(validateBtn, BorderLayout.SOUTH);
+
+        _itemButtonPanel = new JPanel(new FlowLayout());
+
+        JButton bombBtn = new JButton("Bombe");
+        bombBtn.addActionListener(e -> {
+            if (_itemController != null) {
+                _itemController.selectItem(new Bomb());
+                requestFocusInWindow();
+            }
+        });
+
+        JButton sonarBtn = new JButton("Sonar");
+        sonarBtn.addActionListener(e -> {
+            if (_itemController != null) {
+                _itemController.selectItem(new Sonar());
+                requestFocusInWindow();
+            }
+        });
+
+        _itemButtonPanel.add(bombBtn);
+        _itemButtonPanel.add(sonarBtn);
+
+        // caché tant qu'on n'est pas en mode items
+        _itemButtonPanel.setVisible(false);
+
+        add(_itemButtonPanel, BorderLayout.NORTH);
     }
 
+    public void enableItemPlacement(ItemPlacementController controller) {
+        this._itemController = controller;
+        this._placingItems = true;
+        _itemButtonPanel.setVisible(true);
+        repaint();
+    }
 
-    /*
-     * CANVAS INTERNE QUI GÈRE L'AFFICHAGE + INPUT
-     * (Séparé pour permettre le layout BorderLayout proprement)
-     */
     private class PlacementCanvas extends JPanel {
 
         public PlacementCanvas() {
@@ -71,11 +110,37 @@ public class PlacementGridPanel extends JPanel {
         private final MouseAdapter mouseClickListener = new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                Ship s = _placementController.getSelectedShip();
-                if (s == null) return;
+                // Sécurité aussi ici pour le clic
+                if (_cellSize == 0) return;
 
                 int x = e.getX() / _cellSize;
                 int y = e.getY() / _cellSize;
+
+                // Vérif limites
+                if (x < 0 || x >= _grid.getSize() || y < 0 || y >= _grid.getSize()) return;
+
+                Coords c = new Coords(x, y);
+
+                // --- PLACEMENT ITEMS ---
+                if (_placingItems) {
+                    if (!_itemController.canPlace()) return;
+
+                    boolean ok = _grid.placeWeapon(c, _itemController.getSelectedItem());
+
+                    if (ok) {
+                        _itemController.consume();
+                        repaint();
+
+                        if (_itemController.isFinished()) {
+                            _gameController.finishItemPlacement();
+                        }
+                    }
+                    return;
+                }
+
+                // --- PLACEMENT BATEAUX ---
+                Ship s = _placementController.getSelectedShip();
+                if (s == null) return;
 
                 if (s.getCoords() != null) {
                     _player.cleanShip(s,s.getOrientation());
@@ -87,7 +152,6 @@ public class PlacementGridPanel extends JPanel {
                     return;
                 }
 
-                // Bateau posé → on retire la sélection
                 s.setPlaced(true);
                 s.setCoords(new Coords(x, y));
                 s.setOrientation(_placementController.getOrientation());
@@ -100,7 +164,7 @@ public class PlacementGridPanel extends JPanel {
         private final MouseAdapter mouseMoveListener = new MouseAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
-                hoverPoint = e.getPoint();
+                _hoverPoint = e.getPoint();
                 repaint();
             }
         };
@@ -123,10 +187,26 @@ public class PlacementGridPanel extends JPanel {
 
             _cellSize = Math.max(1, Math.min(getWidth(), getHeight()) / _grid.getSize());
 
-            // grille
+            // 1) Dessin de la grille
             for (int y = 0; y < _grid.getSize(); y++) {
                 for (int x = 0; x < _grid.getSize(); x++) {
-                    g.setColor(new Color(173, 216, 230));
+
+                    TileState state = _grid.getTile(new Coords(x, y)).getState();
+                    Color color;
+
+                    switch (state) {
+                        case WATER -> color = new Color(173, 216, 230);
+                        case SHIPPART -> color = Color.GRAY;
+                        case MISS -> color = Color.WHITE;
+                        case HIT -> color = Color.ORANGE;
+                        case SUNK -> color = Color.RED;
+                        case TRAP -> color = new Color(100, 0, 100);
+                        case ISLAND -> color = new Color(34, 139, 34);
+                        case ISLAND_ITEM -> color = Color.BLACK;
+                        default -> color = Color.BLACK;
+                    }
+
+                    g.setColor(color);
                     g.fillRect(x * _cellSize, y * _cellSize, _cellSize, _cellSize);
 
                     g.setColor(Color.GRAY);
@@ -134,41 +214,47 @@ public class PlacementGridPanel extends JPanel {
                 }
             }
 
-            // bateaux déjà posés
-            for (Ship ship : _player.getShips()) {
-                if (!ship.isPlaced()) continue;
-
-                Coords start = ship.getCoords();
-                Orientation ori = ship.getOrientation();
-
-                g.setColor(Color.DARK_GRAY);
-
-                for (int i = 0; i < ship.getSize(); i++) {
-                    int px = start.getX() + (ori == Orientation.HORIZONTAL ? i : 0);
-                    int py = start.getY() + (ori == Orientation.VERTICAL ? i : 0);
-
-                    g.fillRect(px * _cellSize, py * _cellSize, _cellSize, _cellSize);
-                }
-            }
-
+            // 2) Prévisualisation du bateau
             Ship selected = _placementController.getSelectedShip();
-            if (selected != null && hoverPoint != null) {
-                int cx = hoverPoint.x / _cellSize;
-                int cy = hoverPoint.y / _cellSize;
+            if (selected != null && _hoverPoint != null) {
+                int cx = _hoverPoint.x / _cellSize;
+                int cy = _hoverPoint.y / _cellSize;
                 Orientation ori = _placementController.getOrientation();
 
                 boolean ok = _grid.canPlaceShip(selected, new Coords(cx, cy), ori);
+                Color previewColor = ok
+                        ? new Color(0, 255, 0, 120)
+                        : new Color(255, 0, 0, 120);
 
-                Color col = ok ? new Color(0, 255, 0, 120) : new Color(255, 0, 0, 120);
-                g.setColor(col);
+                g.setColor(previewColor);
 
                 for (int i = 0; i < selected.getSize(); i++) {
                     int px = cx + (ori == Orientation.HORIZONTAL ? i : 0);
                     int py = cy + (ori == Orientation.VERTICAL ? i : 0);
 
+                    // Ici tu avais déjà une vérif de bornes (px < size), donc pas de crash
                     if (px >= 0 && py >= 0 && px < _grid.getSize() && py < _grid.getSize()) {
                         g.fillRect(px * _cellSize, py * _cellSize, _cellSize, _cellSize);
                     }
+                }
+            }
+
+            if (_placingItems && _itemController.getSelectedItem() != null && _hoverPoint != null) {
+                int cx = _hoverPoint.x / _cellSize;
+                int cy = _hoverPoint.y / _cellSize;
+
+                // On vérifie que la souris est bien DANS la grille avant de demander la case (bug de golmon)
+                if (cx >= 0 && cx < _grid.getSize() && cy >= 0 && cy < _grid.getSize()) {
+
+                    Coords c = new Coords(cx, cy);
+
+                    boolean ok = _grid.getTile(c).getState() == TileState.ISLAND;
+
+                    g.setColor(ok
+                            ? new Color(0, 255, 0, 120)
+                            : new Color(255, 0, 0, 120));
+
+                    g.fillRect(cx * _cellSize, cy * _cellSize, _cellSize, _cellSize);
                 }
             }
         }

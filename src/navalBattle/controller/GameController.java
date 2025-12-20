@@ -11,16 +11,20 @@ import java.util.Map;
 
 public class GameController {
     private final Game _game;
+    private GameSettings _settings;
     public GameController(Game game) {
         this._game = game;
     }
 
     public void validateSettings(GameSettings settings) {
         System.out.println("Configuration validée : Grid " + settings.getGridSize() + "x" + settings.getGridSize());
+        _settings = settings;
 
         // jcrois le nom il parle de lui même
         _game.initializeGame(settings);
     }
+
+    public GameSettings getSettings() { return _settings; }
 
     public void gridClicked(int x, int y) {
         // sah c'est juste du debug en détente
@@ -43,7 +47,9 @@ public class GameController {
     }
 
     public String attemptToStartGame(int size, boolean isIslandMode, Map<ShipType, Integer> shipCounts) {
-
+        if (isIslandMode && size != 10) {
+            return "Le Mode Île nécessite impérativement une grille de 10x10.";
+        }
         String error = GameSettings.checkConfigurationRules(size, shipCounts);
 
         if (error != null) {
@@ -51,15 +57,23 @@ public class GameController {
         }
 
         GameSettings settings = new GameSettings(size, isIslandMode, shipCounts);
+        this._settings = settings;
         System.out.println("Validation Modèle OK -> Lancement.");
         _game.initializeGame(settings);
 
         return null;
     }
 
+    // Dans GameController.java
 
+    public void restart() {
+        _game.resetGame();
+    }
     public void finishPlacement() {
-        _game.finishPlacement();
+        _game.finishPlacement(_settings);
     }
 
+    public void finishItemPlacement() {
+        _game.finishItemPlacement();
+    }
 }

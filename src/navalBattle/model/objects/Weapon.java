@@ -13,11 +13,12 @@ import java.util.List;
 public abstract class Weapon {
     protected int _ammo;
     protected String _name;
+    protected WeaponType _type;
     protected String _lastFeedback = null;
 
-    public Weapon(String name, int ammo) {
-        this._name = name;
-        this._ammo = ammo;
+    public Weapon(WeaponType type, int defaultAmmo) {
+        this._type = type;
+        this._ammo = defaultAmmo;
     }
 
     public abstract List<Coords> use(Grid grid, Coords coords);
@@ -86,6 +87,7 @@ public abstract class Weapon {
         return _lastFeedback;
     }
 
+
     public boolean hasAmmo() { return _ammo == -1 || _ammo > 0; }
 
     public void decrementAmmo() {
@@ -93,5 +95,16 @@ public abstract class Weapon {
     }
 
     public int getAmmo() { return _ammo; }
-    public String getName() { return _name; }
+    public void setAmmo(int ammo) {
+        _ammo = ammo;
+    }
+
+    public WeaponType getType() {
+        return _type;
+    }
+    public String getName() {
+        return _type.getName();
+    }
+
+
 }
