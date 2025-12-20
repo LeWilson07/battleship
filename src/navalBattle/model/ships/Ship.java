@@ -8,14 +8,16 @@ import java.util.List;
 public abstract class Ship {
     private final int size;
     private int health;
+    private final ShipType type;
     private final List<ShipPart> parts;
     private Coords _coords;
     private boolean placed = false;
     private Orientation orientation;
 
-    public Ship(int size) {
-        this.size = size;
+    public Ship(ShipType type) {
+        this.size = type.getSize();
         this.health = size;
+        this.type = type;
         this.parts = new ArrayList<>();
         for (int i = 0; i < size; i++) parts.add(new ShipPart(this));
         _coords = null;
@@ -34,6 +36,7 @@ public abstract class Ship {
 
     public boolean isPlaced() { return placed; }
     public void setPlaced(boolean b) { placed = b; }
+    public ShipType getType() { return type; }
 
     public Orientation getOrientation() { return orientation; }
     public void setOrientation(Orientation o) { this.orientation = o; }

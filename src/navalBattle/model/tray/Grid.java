@@ -7,6 +7,9 @@ import navalBattle.model.ships.Orientation;
 import navalBattle.model.ships.Ship;
 import navalBattle.model.ships.ShipPart;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class Grid {
     private final int _size;
     private final Tile[][] _tiles;
@@ -34,7 +37,7 @@ public class Grid {
     public int getSize() { return _size; }
 
     public Tile getTile(Coords coords) {
-        if (!isValidCoords(coords)) return null; // Sécurité ajoutée
+        if (!isValidCoords(coords)) return null;
         return _tiles[coords.getX()][coords.getY()];
     }
 
@@ -44,11 +47,10 @@ public class Grid {
     }
 
 
-    public boolean receiveShot(Coords coords, Weapon weapon) {
-        if (!isValidCoords(coords)) return false;
+    public List<Coords> receiveShot(Coords coords, Weapon weapon) {
+        if (!isValidCoords(coords)) return new ArrayList<>();
 
-        weapon.use(this, coords);
-        return true;
+        return weapon.use(this, coords);
     }
 
     public boolean placeShipPart(ShipPart shipPart, Coords coords) {
@@ -75,6 +77,8 @@ public class Grid {
             if (orientation == Orientation.HORIZONTAL) x++;
             else y++;
         }
+        ship.setCoords(start);
+        ship.setOrientation(orientation);
     }
 
 

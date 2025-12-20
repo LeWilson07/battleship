@@ -2,10 +2,12 @@ package navalBattle.view;
 
 import navalBattle.controller.GameController;
 import navalBattle.model.Game;
+import navalBattle.model.objects.Weapon;
 import navalBattle.model.players.Player;
 import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
 import navalBattle.model.tray.TileState;
+
 
 import javax.swing.*;
 import java.awt.*;
@@ -14,7 +16,8 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
     private final GameController _controller;
     private JLabel _statusLabel;
 
-    // g remplacer mes panel par des jbutton car c logique pour le coup
+    private JPanel _arsenalPanel;
+
     private JButton[][] _humanCells;
     private JButton[][] _computerCells;
 
@@ -39,6 +42,11 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
         center.add(wrap(_humanGridPanel, "Votre Flotte"));
         center.add(wrap(_computerGridPanel, "Zone Ennemie"));
         add(center, BorderLayout.CENTER);
+
+
+        _arsenalPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
+        _arsenalPanel.setBorder(BorderFactory.createTitledBorder("Arsenal"));
+        add(_arsenalPanel, BorderLayout.SOUTH);
     }
 
     public void initGrids(Game game) {
@@ -53,6 +61,41 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
 
         refreshFullGrid(game.getHumanPlayer().getGrid(), _humanCells, false);
         refreshFullGrid(game.getComputerPlayer().getGrid(), _computerCells, true);
+
+
+        initArsenal();
+    }
+
+    private void initArsenal() {
+        _arsenalPanel.removeAll();
+
+        Player human = _game.getHumanPlayer();
+
+        if (human != null && human.getArsenal() != null) {
+            for (Weapon w : human.getArsenal()) {
+                JButton btn = new JButton(getWeaponLabel(w));
+
+                if (!w.getClass().getSimpleName().contains("Basic")) {
+                    btn.setBackground(new Color(230, 230, 250)); 
+                }
+
+                btn.addActionListener(e -> {
+                    if (w.hasAmmo()) {
+                        _controller.onWeaponSelect(w);
+                    } else {
+                        Toolkit.getDefaultToolkit().beep();
+                    }
+                });
+                _arsenalPanel.add(btn);
+            }
+        }
+        _arsenalPanel.revalidate();
+        _arsenalPanel.repaint();
+    }
+
+    private String getWeaponLabel(Weapon w) {
+        String ammoStr = (w.getAmmo() == -1) ? "Infini" : String.valueOf(w.getAmmo());
+        return w.getName() + " (" + ammoStr + ")";
     }
 
     @Override
@@ -71,10 +114,14 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
         if(currentPlayer == _game.getHumanPlayer()) {
             _statusLabel.setForeground(new Color(0, 100, 0));
             _statusLabel.setText(_statusLabel.getText() + " (À VOUS)");
+
+
+            initArsenal();
         } else {
             _statusLabel.setForeground(Color.RED);
         }
     }
+
 
     private void buildGridPanel(JPanel panel, JButton[][] cellsArray, int size, boolean isEnemy) {
         panel.removeAll();
@@ -83,7 +130,6 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
                 JButton btn = new JButton();
-
                 btn.setPreferredSize(new Dimension(30, 30));
                 btn.setBorder(BorderFactory.createLineBorder(Color.GRAY));
                 btn.setOpaque(true);
@@ -92,7 +138,6 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
                 if (isEnemy) {
                     final int cx = x; final int cy = y;
                     btn.addActionListener(e -> _controller.gridClicked(cx, cy));
-
                     btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
                 } else {
                     btn.setEnabled(false);
@@ -127,7 +172,6 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
 
     private void updateColor(JButton cell, TileState state, boolean hide) {
         Color color;
-
         if(hide) {
             color = new Color(173, 216, 230); // EAU
         } else {
@@ -139,13 +183,12 @@ public class GamePanel extends JPanel implements GridObserver, GameInfoObserver 
                 case SUNK -> color = Color.RED;
                 case TRAP -> color = new Color(100, 0, 100);
                 case ISLAND -> color = new Color(34, 139, 34);
+                case ISLAND_ITEM -> color = new Color(34, 139, 34);
+                case ISLAND_SEARCHED_ITEM -> color = Color.YELLOW;
                 default -> color = Color.BLACK;
-                // faudra surement d'autre type dans l'énum plus tard
             }
         }
-
         cell.setBackground(color);
-
         if (state == TileState.HIT || state == TileState.SUNK || state == TileState.MISS) {
             cell.setEnabled(false);
         }

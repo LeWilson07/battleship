@@ -1,8 +1,6 @@
 package navalBattle.model.players;
 
-import navalBattle.model.objects.BasicMissile;
-import navalBattle.model.objects.Trap;
-import navalBattle.model.objects.Weapon;
+import navalBattle.model.objects.*;
 import navalBattle.model.ships.*;
 import navalBattle.model.tray.Coords;
 import navalBattle.model.tray.Grid;
@@ -16,16 +14,20 @@ public abstract class Player {
     protected Grid _grid;
     protected List<Ship> _ships;
     protected List<Trap> _traps;
+    private List<Weapon> _arsenal;
     protected Weapon _currentWeapon;
     protected int _tornadoTurnsLeft;
 
     public Player(Grid grid) {
         this._grid = grid;
         this._ships = new ArrayList<>();
-        this._traps = new ArrayList<>();
-        this._currentWeapon = new BasicMissile();
-        this._tornadoTurnsLeft = 0;
-        initializeShips();
+        this._arsenal = new ArrayList<>();
+
+        _arsenal.add(new BasicMissile());
+        _arsenal.add(new Bomb());
+        _arsenal.add(new Sonar());
+
+        _currentWeapon = _arsenal.get(0);
     }
 
     private void initializeShips() {
@@ -38,25 +40,66 @@ public abstract class Player {
 
     // le nom parle de lui meme jpense
     public void placeShipsRandomly() {
-        Random rand = new Random();
-        for (Ship ship : _ships) {
-            boolean placed = false;
-            // on essaie tant que le bateau n'est pas placé correctement
-            while (!placed) {
-                int x = rand.nextInt(_grid.getSize());
-                int y = rand.nextInt(_grid.getSize());
-                Orientation ori = rand.nextBoolean() ? Orientation.HORIZONTAL : Orientation.VERTICAL;
-                Coords c = new Coords(x, y);
+        _ships.sort((s1, s2) -> Integer.compare(s2.getSize(), s1.getSize()));
 
-                // on utilise can place ship pour vérif
-                if (_grid.canPlaceShip(ship, c, ori)) {
-                    _grid.placeShip(ship, c, ori);
-                    placed = true;
+        Random rand = new Random();
+        int maxGlobalAttempts = 100;
+        int globalAttempts = 0;
+        boolean success = false;
+
+        while (!success && globalAttempts < maxGlobalAttempts) {
+            globalAttempts++;
+
+            resetShips();
+
+            boolean currentTryFailed = false;
+
+            for (Ship ship : _ships) {
+                boolean placed = false;
+                int shipAttempts = 0;
+
+                // On essaie de placer ce bateau spécifique
+                while (!placed && shipAttempts < 200) {
+                    shipAttempts++;
+                    int x = rand.nextInt(_grid.getSize());
+                    int y = rand.nextInt(_grid.getSize());
+                    Orientation ori = rand.nextBoolean() ? Orientation.HORIZONTAL : Orientation.VERTICAL;
+                    Coords c = new Coords(x, y);
+
+                    if (_grid.canPlaceShip(ship, c, ori)) {
+                        _grid.placeShip(ship, c, ori);
+
+                        placed = true;
+                    }
+                }
+
+                if (!placed) {
+                    currentTryFailed = true;
+                    break; // Ce layout est pourri, on sort et on recommence tout
                 }
             }
+
+            if (!currentTryFailed) {
+                success = true;
+            }
+        }
+
+        if (!success) {
+            System.err.println("Impossible de placer les bateaux (Grille trop petite ou trop de bateaux).");
         }
     }
 
+    private void resetShips() {
+        for (Ship s : _ships) {
+            if (s.isPlaced() && s.getCoords() != null) {
+                cleanShip(s, s.getOrientation());
+
+                s.setPlaced(false);
+                s.setCoords(null);
+                s.setOrientation(null);
+            }
+        }
+    }
 
     public boolean placeShipManual(Ship ship, Coords coords, Orientation orientation) {
         //
@@ -106,6 +149,17 @@ public abstract class Player {
         }
     }
 
+    public boolean hasOperationalSubmarine() {
+        if (_ships == null) return false;
+
+        for (Ship s : _ships) {
+            if (s.getType() == ShipType.SUBMARINE) {
+                return !s.isSunk();
+            }
+        }
+        return false;
+    }
+
     public boolean placeTraps(Trap trap, Coords coords) {
         return _grid.placeTrap(trap, coords);
     }
@@ -123,6 +177,11 @@ public abstract class Player {
         return _ships;
     }
 
+    public void setShips(List<Ship> ships) {
+        this._ships = ships;
+    }
+    public List<Weapon> getArsenal() { return _arsenal; }
+
     public Weapon getCurrentWeapon() {
         return _currentWeapon;
     }
@@ -134,4 +193,6 @@ public abstract class Player {
     public int getTornadoTurnsLeft() {
         return _tornadoTurnsLeft;
     }
+
+
 }
