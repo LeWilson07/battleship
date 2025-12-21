@@ -101,6 +101,8 @@ public class Game {
         } else {
             _human.addToArsenal(new Bomb());
             _human.addToArsenal(new Sonar());
+            _computer.addToArsenal(new Bomb());
+            _computer.addToArsenal(new Sonar());
         }
 
         this._computer.placeShipsRandomly();
@@ -288,10 +290,33 @@ public class Game {
             } catch (InterruptedException e) { e.printStackTrace(); }
 
             ComputerPlayer cp = (ComputerPlayer) _computer;
+            cp.selectBestWeaponForAI();
+            String msg;
+            if (cp.getCurrentWeapon() instanceof Bomb) { msg = " en utilisant la bombe"; }
+            else if (cp.getCurrentWeapon() instanceof Sonar) { msg = " en utilisant le sonar"; }
+            else { msg = ""; }
             Coords target = cp.chooseMove(_human.getGrid());
 
             // L'ordi tire (on simplifie pour lui)
             List<Coords> impacted = _human.getGrid().receiveShot(target, cp.getCurrentWeapon());
+            cp.consumeCurrentWeaponIfNeeded(); // si il a utilisé une bombe ou un sonar alors on le consume
+
+
+            // Si elle a touché elle le sauvegarde
+            TileState state = _human.getGrid().getTile(target).getState();
+            if (state == TileState.HIT) {
+                cp.registerHit(target);
+            }
+
+            // si elle a trouvé une arme elle l'a stock
+            if (state == TileState.ISLAND_SEARCHED_ITEM) {
+                Tile targetTile = _human.getGrid().getTile(target);
+                Weapon foundLoot = targetTile.getWeapon();
+                cp.addToArsenal(foundLoot);
+
+                targetTile.setWeapon(null);
+                targetTile.setState(TileState.ISLAND_SEARCHED_ITEM);
+            }
 
             SwingUtilities.invokeLater(() -> {
                 for (Coords c : impacted) {
@@ -304,7 +329,7 @@ public class Game {
                     setState(GameState.GAME_OVER);
                     fireGameOver(false);
                 } else {
-                    fireMessageChanged("L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1));
+                    fireMessageChanged("L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + msg);
                     _currentPlayer = _human;
                     fireTurnChanged();
                 }
