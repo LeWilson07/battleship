@@ -15,6 +15,8 @@ Avant de commencer, assure-toi d’avoir installé :
     ```bash
     java -version
     ```
+Si vous n'avez pas Java, vous pouvez l'installer [ici](https://www.java.com/fr/download/manual.jsp)
+
 - Un **système d’exploitation compatible**
   - Windows
   - Linux
@@ -37,7 +39,22 @@ cd a31-bataille-navale
 ```
 
 ## 3. Compilation du projet
-Depuis la racine du projet:
+
+### Avec IntelliJ IDEA
+rien à faire
+
+### Sur le bash
+Depuis le répertoire `src` du projet:
 ```bash
-javac -d out src/Main.java
+javac -d out Main.java
+```
+
+## 4. lancement de l'application
+### Avec IntelliJ IDEA
+Ouvrez le fichier **Main.java** dans le répertoire `src` et appuyez sur le bouton ▶️​
+
+### Sur le bash
+Après compilation (toujours dans le répertoire `src`):
+```bash
+java -cp out Main
 ```
