@@ -197,6 +197,31 @@ public abstract class Player {
         }
     }
 
+    public void selectBestWeaponForAI() {
+        // Priorité : Bombe > Sonar > Missile de base
+        for (Weapon w : _arsenal) {
+            if (!(w instanceof BasicMissile)) {
+                _currentWeapon = w;
+                return;
+            }
+        }
+        _currentWeapon = _arsenal.get(0); // BasicMissile
+    }
+
+    // C'est pour l'IA si jamais elle joue une arme autre que BasicMissile
+    public void consumeCurrentWeaponIfNeeded() {
+        if (_currentWeapon instanceof BasicMissile) return;
+
+        _currentWeapon.setAmmo(_currentWeapon.getAmmo() - 1);
+
+        if (_currentWeapon.getAmmo() <= 0) {
+            _arsenal.remove(_currentWeapon);
+        }
+
+        // Retour au missile par défaut
+        _currentWeapon = _arsenal.get(0);
+    }
+
     public boolean placeTraps(Trap trap, Coords coords) {
         return _grid.placeTrap(trap, coords);
     }
@@ -217,7 +242,7 @@ public abstract class Player {
         this._ships = ships;
     }
     public List<Weapon> getArsenal() { return _arsenal; }
-    public void setWeapon(Weapon weapon) { _arsenal.add(weapon); System.out.println("AAAAAAAAAAAAAAAAA"); }
+    public void setWeapon(Weapon weapon) { _arsenal.add(weapon); }
 
     public Weapon getCurrentWeapon() {
         return _currentWeapon;

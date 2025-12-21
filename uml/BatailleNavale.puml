@@ -76,9 +76,24 @@ class Game {
         class HumanPlayer extends Player {
             + <<create>> HumanPlayer(grid : Grid)
         }
-        class ComputerPlayer extends Player {
+        class ComputerPlayer extends Player{
+            - _directionIndex : int
+            --
             + <<create>> ComputerPlayer(grid : Grid)
-            + chooseMove(targetGrid: Grid) : Coords
+            + chooseMove(enemyGrid : Grid) : Coords
+            + registerHit(c : Coords) : void
+            + resetHunt() : void
+            --
+            - nextInDirection(c : Coords, d : Direction) : Coords
+            - isValidTarget(grid : Grid, c : Coords) : boolean
+            - randomShot(grid : Grid) : Coords
+        }
+
+        enum Direction {
+            RIGHT
+            LEFT
+            UP
+            DOWN
         }
     }
 
@@ -258,8 +273,14 @@ package view {
     }
 
     class PlacementGridPanel {
-         + <<create>> PlacementGridPanel(player: Player, sCtrl: ShipPlacementController, gCtrl: GameController)
+         - _placingItems : Boolean
+         - _cellSize : Integer
+         + <<create>> PlacementGridPanel(player: Player, placementController: ShipPlacementController, gameController: GameController)
          + enableItemPlacement(controller: ItemPlacementController)
+    }
+
+    class PlacementCanvas {
+        + PlacementCanvas()
     }
 
     class JPanel{}
@@ -320,6 +341,12 @@ Player "1" *--> "*\n-_arsenal" Weapon : est armées\t >
 Player "1" *--> "1\n-_currentWeapon" Weapon : est actuellement armé\t >
 Player "1" *--> "*\n-_traps" Trap : possède\t >
 
+ComputerPlayer "1" *--> "1\n_firstHit " Coords : contient\t >
+ComputerPlayer "1" *--> "1\n_currentHit  " Coords : contient\t >
+ComputerPlayer ..> Direction : "use"
+ComputerPlayer ..> Grid : "use"
+ComputerPlayer ..> TileState : "use"
+
 Grid "1" *--> "*\n-_cases" Tile : contient\t >
 Tile "1" o--> "0..1\n-_shipPart" ShipPart : contient\t >
 Tile "1" o--> "0..1\n-_state" TileState : contient\t >
@@ -359,6 +386,7 @@ PlacementGridPanel "1" *--> "1\n_placementController" ShipPlacementController : 
 PlacementGridPanel "1" *--> "1\n_gameController" GameController : \t >
 PlacementGridPanel "1" *--> "0..1\n_itemController" ItemPlacementController : \t >
 
+PlacementCanvas --|> JPanel
 
 MainFrame ..> Game : "use"
 
