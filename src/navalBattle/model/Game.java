@@ -291,6 +291,10 @@ public class Game {
 
             ComputerPlayer cp = (ComputerPlayer) _computer;
             cp.selectBestWeaponForAI();
+            String msg;
+            if (cp.getCurrentWeapon() instanceof Bomb) { msg = " en utilisant la bombe"; }
+            else if (cp.getCurrentWeapon() instanceof Sonar) { msg = " en utilisant le sonar"; }
+            else { msg = ""; }
             Coords target = cp.chooseMove(_human.getGrid());
 
             // L'ordi tire (on simplifie pour lui)
@@ -325,7 +329,7 @@ public class Game {
                     setState(GameState.GAME_OVER);
                     fireGameOver(false);
                 } else {
-                    fireMessageChanged("L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1));
+                    fireMessageChanged("L'IA a tiré en " + (target.getX()+1) + "," + (target.getY()+1) + msg);
                     _currentPlayer = _human;
                     fireTurnChanged();
                 }
