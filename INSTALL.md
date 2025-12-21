@@ -32,5 +32,12 @@ Avant de commencer, assure-toi d’avoir installé :
 
 ### Depuis Git
 ```bash
-git clone <url_du_projet>
-cd naval-battle
+git clone https://git.unistra.fr/adjei-giese/a31-bataille-navale.git
+cd a31-bataille-navale
+```
+
+## 3. Compilation du projet
+Depuis la racine du projet:
+```bash
+javac -d out src/Main.java
+```
